@@ -7,6 +7,7 @@ App Android para **aprender y jugar ajedrez**, con una **Escalera de Ajedrez** q
 ## Qué tiene
 - 🎯 **Evaluar mi nivel:** juegas contra la computadora (nivel Aficionado). Cada jugada tuya se analiza: precisión, errores graves, mates que no viste. Al final te ubica en un peldaño.
 - 🪜 **Escalera (15 peldaños):** movimiento de piezas → capturas → jaque → mate en 1 → no dejar piezas colgadas → horquillas → clavadas → mate en 2 → aperturas → finales → retos contra niveles 4 a 8. Cada peldaño tiene lección con tablero, ejercicios (se aprueba con 70 %) y partida de práctica.
+- 📖 **Aperturas según el rival:** con blancas el Sistema Londres; con negras, qué responder a cada apertura del rival. Modo Aprender, Practicar, chuleta y consejo del entrenador durante las partidas.
 - 🤖 **Contra el celular:** 8 niveles, elegir color, reloj (5/10/15 min).
 - 🎓 **Entrenador:** después de cada jugada dice si fue buena y **explica por qué fue mala** (pieza colgada, mate que no viste, captura que no hiciste).
 - 💡 **Pista** (la mejor jugada) y ↩ **Deshacer**.

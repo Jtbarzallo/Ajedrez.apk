@@ -102,6 +102,7 @@
   .partida-hist .res { font-weight: bold; font-size: 19px; }
   .gana { color: var(--verde); } .pierde { color: var(--rojo); } .tablas { color: var(--azul); }
   .barra-prog { height: 14px; background: #0b1020; border-radius: 7px; overflow: hidden; margin: 6px 0; }
+  .linea-ap .tu { color: var(--acento); font-weight: bold; }
   .barra-prog div { height: 100%; background: var(--verde); }
 </style>
 </head>
@@ -146,6 +147,12 @@
   <div id="leccion-cuerpo"></div>
 </div>
 
+<!-- ===== APERTURAS ===== -->
+<div id="aperturas" class="pantalla">
+  <div class="barra"><button class="boton atras" onclick="App.ir('inicio')">◀</button><div class="titulo">📖 Aperturas según el rival</div></div>
+  <div id="aperturas-cuerpo"></div>
+</div>
+
 <!-- ===== HISTORIAL / ESTADÍSTICAS ===== -->
 <div id="historial" class="pantalla">
   <div class="barra"><button class="boton atras" onclick="App.ir('inicio')">◀</button><div class="titulo">📊 Estadísticas e historial</div></div>
@@ -163,6 +170,7 @@
 
 <script src="motor.js"></script>
 <script src="escalera.js"></script>
+<script src="aperturas.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

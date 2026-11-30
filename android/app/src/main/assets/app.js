@@ -1,7 +1,7 @@
 /* Ajedrez JAT — interfaz: partidas, escalera, evaluación de nivel, entrenador, reloj, voz, historial y respaldo. */
 (function () {
   'use strict';
-  var M = window.Motor, E = window.ESCALERA;
+  var M = window.Motor, E = window.ESCALERA, AP = window.APERTURAS;
   var MATE = M.MATE;
 
   // ===================== Piezas (dibujo propio en SVG) =====================
@@ -32,6 +32,7 @@
       actual: null,
       historial: [],
       diario: {},
+      aperturas: {},
       ajustes: { voz: true, entrenador: true, girar: true, nivel: 3, color: 'w', reloj: 0, coords: true }
     };
   }
@@ -102,6 +103,7 @@
     if (p === 'escalera') pintarEscalera();
     if (p === 'historial') pintarHistorial();
     if (p === 'ajustes') pintarAjustes();
+    if (p === 'aperturas') pintarAperturas();
   }
 
   // ===================== INICIO =====================
@@ -124,6 +126,7 @@
     }
     if (!dg) b += '<button class="boton principal" onclick="App.diagnostico()">🎯 Evaluar mi nivel<span class="sub">Una partida contra la computadora para saber en qué peldaño empiezas</span></button>';
     b += '<button class="boton ' + (dg ? 'principal' : '') + '" onclick="App.ir(\'escalera\')">🪜 Escalera de Ajedrez<span class="sub">Lecciones y ejercicios paso a paso</span></button>';
+    b += '<button class="boton" onclick="App.ir(\'aperturas\')">📖 Aperturas según el rival<span class="sub">Qué jugar según lo que haga el rival · aprender y practicar</span></button>';
     b += '<button class="boton" onclick="App.pantallaNueva(\'compu\')">🤖 Jugar contra el celular<span class="sub">8 niveles, con entrenador, pistas y deshacer</span></button>';
     b += '<button class="boton" onclick="App.pantallaNueva(\'dos\')">👥 Dos jugadores<span class="sub">En el mismo celular, con reloj</span></button>';
     b += '<button class="boton" onclick="App.diario()">🧩 Problema del día<span class="sub">' + (diario === true ? '✔ Resuelto hoy' : diario === false ? 'Intentado hoy' : 'Uno nuevo cada día') + ' · racha: ' + racha() + ' días</span></button>';
@@ -209,7 +212,7 @@
   }
 
   function serializar() {
-    if (!J || J.modo === 'ejercicio' || J.modo === 'diario') return null;
+    if (!J || J.modo === 'ejercicio' || J.modo === 'diario' || J.modo === 'apertura') return null;
     var an = {};
     for (var k in J.analisis) { var a = J.analisis[k]; an[k] = { perdida: a.perdida, calidad: a.calidad, vMejor: a.vMejor, mejorSan: a.mejorSan }; }
     return {
@@ -256,6 +259,8 @@
     if (J.modo === 'reto') entrenador('info', '🏆 <b>Reto del peldaño.</b> Gana esta partida para subir. No hay pistas ni deshacer.');
     iniciarReloj();
     pintarJuego();
+    var c0 = consejoApertura();
+    if (c0) entrenador('info', c0);
   }
 
   // ¿Quién está abajo?
@@ -305,7 +310,7 @@
   function cajaJugador(c) {
     var nombre;
     if (J.modo === 'dos') nombre = c === 'w' ? 'Blancas' : 'Negras';
-    else if (J.modo === 'ejercicio' || J.modo === 'diario') nombre = c === J.colorJugador ? 'Tú (' + (c === 'w' ? 'blancas' : 'negras') + ')' : 'Rival';
+    else if (J.modo === 'ejercicio' || J.modo === 'diario' || J.modo === 'apertura') nombre = c === J.colorJugador ? 'Tú (' + (c === 'w' ? 'blancas' : 'negras') + ')' : 'Rival';
     else nombre = c === J.colorJugador ? 'Tú (' + (c === 'w' ? 'blancas' : 'negras') + ')' : '🤖 Nivel ' + nombreNivel(J.nivel);
     var turno = !J.fin && J.pos.turno === c;
     var r = '';
@@ -326,6 +331,9 @@
         h += '<div class="fila"><button class="boton chico principal" onclick="App.revancha()">🔁 Otra partida</button><button class="boton chico" onclick="App.ir(\'inicio\')">🏠 Inicio</button></div>';
       }
       if (J.modo === 'diagnostico') h += '<button class="boton principal centro" onclick="App.verDiagnostico()">Ver mi resultado</button>';
+    } else if (J.modo === 'apertura') {
+      h += '<div class="fila">' + (J.ap.modo === 'practicar' ? '<button class="boton chico" onclick="App.verJugadaApertura()">💡 Ver jugada</button>' : '') +
+        '<button class="boton chico" onclick="App.girar()">🔄 Girar</button></div>';
     } else if (J.modo === 'ejercicio' || J.modo === 'diario') {
       var ej = J.ej;
       if (ej.estado === 'bien' || ej.estado === 'resuelto') h += '<button class="boton principal centro" onclick="App.siguienteEjercicio()">Siguiente ▶</button>';
@@ -388,6 +396,7 @@
   // ===================== Tocar casillas =====================
   function puedeMover() {
     if (!J || J.fin || J.pensando) return false;
+    if (J.ap && J.ap.bloqueado) return false;
     if (J.ej && (J.ej.estado === 'bien' || J.ej.estado === 'resuelto' || J.ej.bloqueado)) return false;
     if (J.modo === 'dos') return true;
     return J.pos.turno === J.colorJugador;
@@ -441,6 +450,7 @@
   function jugadaUsuario(m) {
     J.pistas = []; J.marcas = [];
     if (J.ej) { jugadaEjercicio(m); return; }
+    if (J.ap) { jugadaApertura(m); return; }
     var antes = M.copiar(J.pos);
     var idx = J.jugadas.length;
     var reg = registrar(m);
@@ -470,6 +480,11 @@
           hablar(a.explicacion);
         }
       }
+      var c2 = consejoApertura();
+      if (c2) {
+        if ($('entrenador').style.display === 'block') $('entrenador').innerHTML += '<br><br>' + c2;
+        else entrenador('info', c2);
+      }
       pintarJuego();
       guardarActual();
       if (J.modo === 'diagnostico' && !J.fin && jugadasDelJugador() >= 25 && J.pos.turno === J.colorJugador) terminarDiagnostico();
@@ -498,6 +513,7 @@
       guardarActual();
       revisarFin();
       if (despues) despues();
+      else { var c1 = consejoApertura(); if (c1) entrenador('info', c1); }
     }, 120);
   }
 
@@ -550,7 +566,7 @@
   }
 
   function registrarHistorial() {
-    if (!J || J.modo === 'ejercicio' || J.modo === 'diario') return;
+    if (!J || J.modo === 'ejercicio' || J.modo === 'diario' || J.modo === 'apertura') return;
     var e = J.fin || {};
     var res = 'tablas';
     if (e.ganador) res = J.modo === 'dos' ? (e.ganador === 'w' ? 'blancas' : 'negras') : (e.ganador === J.colorJugador ? 'gana' : 'pierde');
@@ -666,6 +682,7 @@
   function salirJuego() {
     detenerReloj();
     if (J && J.ej) { ir(J.modo === 'diario' ? 'inicio' : 'escalera'); J = null; return; }
+    if (J && J.ap) { J = null; ir('aperturas'); return; }
     if (J && !J.fin) { guardarActual(); aviso('Partida guardada. Puedes continuarla desde el inicio.'); }
     J = null;
     ir('inicio');
@@ -814,6 +831,7 @@
         h += '<button class="boton" onclick="App.iniciarPractica(' + p.id + ')">🤖 Partida de práctica<span class="sub">Contra nivel ' + nombreNivel(p.nivel) + ', con entrenador</span></button>';
       }
     }
+    if (p.id === 9) h += '<button class="boton principal" onclick="App.ir(\'aperturas\')">📖 Aperturas según el rival<span class="sub">Qué jugar contra cada apertura del rival</span></button>';
     var d = D.escalera[String(p.id)];
     if (d && d.ultimo !== undefined) h += '<p class="tenue">Último intento: ' + d.ultimo + ' % · Mejor: ' + d.mejor + ' %</p>';
     $('leccion-cuerpo').innerHTML = h;
@@ -1126,6 +1144,200 @@
     modal(h);
   }
 
+
+  // ===================== APERTURAS SEGÚN EL RIVAL =====================
+  function lineaPorId(id) { for (var i = 0; i < AP.lineas.length; i++) if (AP.lineas[i].id === id) return AP.lineas[i]; return null; }
+
+  // Texto de la línea en notación, con tus jugadas resaltadas
+  function textoLinea(l) {
+    var p = M.desdeFEN(M.INICIAL), t = '';
+    l.jugadas.forEach(function (j, i) {
+      var m = M.buscarJugada(p, j[0]);
+      if (!m) return;
+      if (i % 2 === 0) t += (i / 2 + 1) + '. ';
+      var s = esc(M.san(p, m));
+      t += (p.turno === l.color ? '<span class="tu">' + s + '</span>' : s) + ' ';
+      M.jugar(p, m);
+    });
+    return t;
+  }
+
+  function pintarAperturas() {
+    var h = '<div class="tarjeta"><h3>Principios de toda apertura</h3><p style="margin:4px 0">' +
+      AP.principios.map(function (x, i) { return (i + 1) + '. ' + esc(x); }).join('<br>') + '</p></div>' +
+      '<div class="tarjeta tenue" style="font-size:17px">Tu plan: con <b style="color:#fff">blancas</b> juegas siempre el <b style="color:#fff">Sistema Londres</b> (se arma casi igual contra todo). ' +
+      'Con <b style="color:#fff">negras</b> respondes según lo que juegue el rival. Tus jugadas salen en <b style="color:var(--acento)">amarillo</b>.</div>' +
+      '<div class="fila"><button class="boton chico principal" onclick="App.apAzar(\'w\')">🎲 Practicar con blancas</button><button class="boton chico principal" onclick="App.apAzar(\'b\')">🎲 Practicar con negras</button></div>' +
+      '<button class="boton chico centro" onclick="App.chuleta()">📋 Ver la chuleta completa</button>';
+    var grupo = '';
+    AP.lineas.forEach(function (l) {
+      if (l.grupo !== grupo) { grupo = l.grupo; h += '<h2>' + esc(grupo) + '</h2>'; }
+      var d = D.aperturas[l.id] || {};
+      var est = d.perfectas >= 2 ? '✔ Dominada' : d.perfectas === 1 ? '◐ Una vez sin errores' : d.veces ? 'Practicada ' + d.veces + ' veces' : 'Nueva';
+      h += '<div class="peldano ' + (d.perfectas >= 2 ? 'hecho' : '') + '" onclick="App.abrirLinea(\'' + l.id + '\')"><div class="num">' + (d.perfectas >= 2 ? '✔' : (l.color === 'w' ? '⚪' : '⚫')) + '</div><div><div class="nom">' + esc(l.nombre) + '</div><div class="est">' + est + '</div></div></div>';
+    });
+    $('aperturas-cuerpo').innerHTML = h;
+  }
+
+  function abrirLinea(id) {
+    var l = lineaPorId(id);
+    modal('<h3>' + esc(l.nombre) + '</h3><p class="tenue">' + esc(l.grupo) + '</p><p class="linea-ap" style="line-height:1.8">' + textoLinea(l) + '</p>' +
+      '<button class="boton principal" onclick="App.iniciarApertura(\'' + id + '\',\'aprender\')">👀 Aprender<span class="sub">Te marco cada jugada y te explico por qué</span></button>' +
+      '<button class="boton" onclick="App.iniciarApertura(\'' + id + '\',\'practicar\')">✏ Practicar<span class="sub">La haces tú solo; si te equivocas te corrijo</span></button>' +
+      '<button class="boton centro" onclick="App.cerrarModal()">Cerrar</button>');
+  }
+
+  function chuleta() {
+    var h = '<h2>📋 Chuleta de aperturas</h2><p class="tenue">Tus jugadas en amarillo.</p>', grupo = '';
+    AP.lineas.forEach(function (l) {
+      if (l.grupo !== grupo) { grupo = l.grupo; h += '<h3 style="color:var(--acento)">' + esc(grupo) + '</h3>'; }
+      h += '<div class="tarjeta linea-ap" style="padding:10px"><b>' + esc(l.nombre) + '</b><br>' + textoLinea(l) + '</div>';
+    });
+    h += '<button class="boton centro" onclick="App.cerrarModal()">Cerrar</button>';
+    modal(h);
+  }
+
+  function apAzar(color) {
+    var ls = AP.lineas.filter(function (l) { return l.color === color; });
+    // más probabilidad para las que aún no domina
+    var bolsa = [];
+    ls.forEach(function (l) { var d = D.aperturas[l.id] || {}; var peso = d.perfectas >= 2 ? 1 : 3; for (var i = 0; i < peso; i++) bolsa.push(l.id); });
+    iniciarApertura(bolsa[Math.floor(Math.random() * bolsa.length)], 'practicar', true);
+  }
+
+  function iniciarApertura(id, modo, azar) {
+    cerrarModal();
+    var l = lineaPorId(id);
+    J = {
+      modo: 'apertura', titulo: modo === 'aprender' ? 'Aprender apertura' : 'Practicar apertura', fenInicial: M.INICIAL, pos: M.desdeFEN(M.INICIAL),
+      jugadas: [], analisis: {}, colorJugador: l.color, nivel: 0, reloj: null, fin: null, selec: -1, pistas: [], marcas: [], pensando: false,
+      entrenador: false, evaluar: false, peldano: 0, ej: null,
+      ap: { linea: l, modo: modo, paso: 0, errores: 0, bloqueado: false, azar: !!azar }
+    };
+    girado = false;
+    entrarJuego();
+    $('enunciado').textContent = azar ? 'Juegas con ' + (l.color === 'w' ? 'BLANCAS' : 'NEGRAS') + ': responde a lo que haga el rival' : l.nombre;
+    if (l.color === 'w') siguienteApertura('');
+    else { J.ap.bloqueado = true; pintarJuego(); setTimeout(function () { jugadaRivalApertura(''); }, 700); }
+  }
+
+  // Muestra qué toca ahora (en modo aprender marca la jugada)
+  function siguienteApertura(prefijo) {
+    var ap = J.ap, l = ap.linea, j = l.jugadas[ap.paso];
+    J.pistas = [];
+    var h = prefijo;
+    if (ap.modo === 'aprender') {
+      var m = M.buscarJugada(J.pos, j[0]);
+      J.pistas = [m.de, m.a];
+      h += '👉 Ahora juega: <b>' + esc(M.frase(J.pos, m)) + '</b> (marcada en el tablero).';
+    } else h += '👉 ¿Qué juegas ahora?';
+    entrenador('info', h);
+    pintarJuego();
+  }
+
+  function jugadaRivalApertura(prefijo) {
+    if (!J || !J.ap) return;
+    var ap = J.ap, l = ap.linea, j = l.jugadas[ap.paso];
+    var m = M.buscarJugada(J.pos, j[0]);
+    var r = registrar(m);
+    hablar(r.frase);
+    ap.paso++;
+    ap.bloqueado = false;
+    var txt = prefijo + '🤖 Rival: <b>' + esc(r.frase) + '</b>. ' + esc(j[1]) + '<br>';
+    if (ap.paso >= l.jugadas.length) { pintarJuego(); finApertura(); return; }
+    siguienteApertura(txt);
+  }
+
+  function jugadaApertura(m) {
+    var ap = J.ap, l = ap.linea, j = l.jugadas[ap.paso];
+    var antes = M.copiar(J.pos);
+    var esperada = M.buscarJugada(J.pos, j[0]);
+    var fraseEsperada = M.frase(J.pos, esperada);
+    var r = registrar(m);
+    hablar(r.frase);
+    if (M.uci(m) !== j[0]) {
+      ap.errores++; ap.bloqueado = true; J.pistas = [];
+      entrenador('mal', '❌ En tu repertorio aquí se juega <b>' + esc(fraseEsperada) + '</b>. ' + esc(j[1]));
+      hablar('Aquí se juega ' + fraseEsperada);
+      pintarJuego();
+      setTimeout(function () {
+        if (!J || J.ap !== ap) return;
+        J.pos = antes; J.jugadas.pop(); ap.bloqueado = false;
+        J.pistas = [esperada.de, esperada.a];
+        pintarJuego();
+      }, 1500);
+      return;
+    }
+    ap.paso++;
+    var bien = '✔ <b>' + esc(r.frase) + '</b>: ' + esc(j[1]) + '<br>';
+    if (ap.paso >= l.jugadas.length) { entrenador('bien', bien); pintarJuego(); finApertura(); return; }
+    ap.bloqueado = true; J.pistas = [];
+    entrenador('bien', bien);
+    pintarJuego();
+    setTimeout(function () { jugadaRivalApertura(bien); }, 900);
+  }
+
+  function verJugadaApertura() {
+    if (!J || !J.ap || J.ap.bloqueado) return;
+    var ap = J.ap, j = ap.linea.jugadas[ap.paso];
+    var m = M.buscarJugada(J.pos, j[0]);
+    ap.errores++;
+    J.pistas = [m.de, m.a];
+    entrenador('info', '💡 Juega <b>' + esc(M.frase(J.pos, m)) + '</b>. ' + esc(j[1]));
+    pintarJuego();
+  }
+
+  function finApertura() {
+    var ap = J.ap, l = ap.linea;
+    var d = D.aperturas[l.id] || { veces: 0, perfectas: 0 };
+    d.veces++;
+    if (ap.modo === 'practicar' && ap.errores === 0) d.perfectas = (d.perfectas || 0) + 1;
+    d.ultima = Date.now();
+    D.aperturas[l.id] = d;
+    guardar();
+    J._finFen = M.aFEN(J.pos);
+    var h = '<h2>' + (ap.errores === 0 ? '🎉 ¡Apertura completa sin errores!' : '✔ Apertura completa') + '</h2>' +
+      '<p><b>' + esc(l.nombre) + '</b></p>' + (ap.errores ? '<p>Errores: ' + ap.errores + '. Repítela hasta hacerla sin errores.</p>' : '') +
+      (d.perfectas >= 2 ? '<p style="color:var(--verde)">✔ Ya la dominas.</p>' : '') +
+      '<button class="boton principal" onclick="App.seguirDesdeApertura()">▶ Seguir jugando desde aquí<span class="sub">Contra nivel ' + nombreNivel(nivelRecomendado()) + ', con entrenador</span></button>' +
+      '<button class="boton" onclick="App.iniciarApertura(\'' + l.id + '\',\'practicar\')">🔁 Practicar otra vez</button>' +
+      (ap.azar ? '<button class="boton" onclick="App.apAzar(\'' + l.color + '\')">🎲 Otra al azar</button>' : '') +
+      '<button class="boton centro" onclick="App.ir(\'aperturas\')">📖 Volver a las aperturas</button>';
+    hablar(ap.errores === 0 ? 'Apertura completa sin errores' : 'Apertura completa');
+    setTimeout(function () { modal(h); }, 900);
+  }
+
+  function seguirDesdeApertura() {
+    if (!J || !J._finFen) return;
+    var color = J.colorJugador, fen = J._finFen;
+    cerrarModal();
+    iniciarPartida({ modo: 'compu', nivel: nivelRecomendado(), color: color, reloj: 0, fen: fen, titulo: 'Desde la apertura · nivel ' + nombreNivel(nivelRecomendado()) });
+  }
+
+  // Consejo de apertura durante una partida normal (si el entrenador está activado)
+  function consejoApertura() {
+    if (!J || !J.entrenador || J.fin || J.fenInicial !== M.INICIAL || !J.colorJugador) return '';
+    if (J.pos.turno !== J.colorJugador || J.jugadas.length > 24) return '';
+    var hist = J.jugadas.map(function (x) { return x.u; });
+    for (var i = 0; i < AP.lineas.length; i++) {
+      var l = AP.lineas[i];
+      if (l.color !== J.colorJugador || l.jugadas.length <= hist.length) continue;
+      var coincide = true;
+      for (var k = 0; k < hist.length; k++) if (l.jugadas[k][0] !== hist[k]) { coincide = false; break; }
+      if (!coincide) continue;
+      var j = l.jugadas[hist.length];
+      var m = M.buscarJugada(J.pos, j[0]);
+      if (!m) continue;
+      J._enLibro = true;
+      return '📖 <b>Tu apertura</b> (' + esc(l.nombre) + '): juega <b>' + esc(M.frase(J.pos, m)) + '</b>. ' + esc(j[1]);
+    }
+    if (J._enLibro) {
+      J._enLibro = false;
+      return '📖 El rival salió de tu repertorio. Sigue los principios: <b>centro, desarrolla caballos y alfiles, enroca</b>.';
+    }
+    return '';
+  }
+
   // ===================== HISTORIAL Y ESTADÍSTICAS =====================
   function pintarHistorial() {
     var hs = D.historial, g = 0, p = 0, t = 0, porNivel = {};
@@ -1239,7 +1451,8 @@
     verDiagnostico: verDiagnostico, abrirPeldano: abrirPeldano, pagina: pagina, practicar: practicar, iniciarReto: iniciarReto, iniciarPractica: iniciarPractica,
     siguienteEjercicio: siguienteEjercicio, pistaEjercicio: pistaEjercicio, verSolucion: verSolucion, repetirEjercicio: repetirEjercicio, diario: diario,
     verPartida: verPartida, ajuste: ajuste, respaldarAhora: respaldarAhora, recuperar: recuperar, respaldoElegido: respaldoElegido,
-    borrarTodo: borrarTodo, confirmarBorrar: confirmarBorrar, atras: atras,
+    borrarTodo: borrarTodo, abrirLinea: abrirLinea, chuleta: chuleta, apAzar: apAzar, iniciarApertura: iniciarApertura,
+    verJugadaApertura: verJugadaApertura, seguirDesdeApertura: seguirDesdeApertura, confirmarBorrar: confirmarBorrar, atras: atras,
     _estado: function () { return { J: J, D: D }; }
   };
 
