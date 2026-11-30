@@ -128,6 +128,41 @@
   .linea-ap .tu { color: var(--acento); font-weight: bold; }
   .barra-prog div { height: 100%; background: var(--verde); }
 </style>
+<style id="tema-jat">
+  :root { --fondo: #171612; --tarjeta: #1E2945; --tarjeta2: #223053; --acento: #E9C46A; --oro: #C9A25C; --tenue: #CFC8B6; }
+  html, body { background: #171612; }
+  body { background: radial-gradient(ellipse at 50% -10%, #3A352C 0%, #22201B 38%, #151410 75%) fixed; }
+  h1, h2 { color: #F1DFA8; }
+  .tarjeta, .boton, .peldano, .jugador, .partida-hist, .modal, #entrenador {
+    background: linear-gradient(180deg, #26355C 0%, #1A2440 100%);
+    border: 1px solid rgba(201, 162, 92, 0.55);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.07); }
+  .boton.principal { background: linear-gradient(180deg, #F5D889 0%, #D8AE55 55%, #B98B36 100%); color: #2A1E08; border: 1px solid #8A6A2A; }
+  .boton.principal .sub { color: #4A3610; }
+  .boton.elegido { background: linear-gradient(180deg, #F5D889, #C99A3E) !important; }
+  .barra .atras { border-radius: 12px; }
+  .jugar { position: relative; border-radius: 30px; padding: 22px 10px 20px 70px; text-align: center;
+    background: linear-gradient(180deg, #7FC157 0%, #5E9E3C 50%, #3F7A26 100%);
+    border: 2px solid #C9A25C; box-shadow: 0 6px 0 #2E5A1B, 0 10px 18px rgba(0,0,0,0.5), inset 0 2px 0 rgba(255,255,255,0.35);
+    text-shadow: 0 2px 2px rgba(0,0,0,0.35); }
+  .jugar .icono { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); width: 52px; height: 52px;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.4)); }
+  .encabezado { position: relative; display: flex; align-items: center; gap: 8px; padding: 4px 0 2px; min-height: 64px; }
+  .encabezado h1 { margin: 0; font-size: 30px; color: #F4EBD6; }
+  .encabezado .logo { width: 34px; height: 34px; }
+  .encabezado .fondo-piezas { position: absolute; right: -6px; top: -6px; height: 88px; opacity: 0.10; pointer-events: none; }
+  .destacada { position: relative; overflow: hidden; padding: 20px 18px; min-height: 190px;
+    background: radial-gradient(ellipse at 30% 20%, #2F4372 0%, #1C2747 55%, #121A30 100%) !important; }
+  .destacada .grande-serif { font-family: Georgia, "Noto Serif", "Times New Roman", serif; font-size: 52px; font-weight: bold; color: #F7E7BE;
+    text-shadow: 0 3px 6px rgba(0,0,0,0.5); line-height: 1.05; margin: 6px 0 10px; }
+  .destacada .escalera-dib { position: absolute; right: 14px; bottom: 10px; width: 64px; opacity: 0.9; }
+  .destacada .linea-oro { height: 1px; background: linear-gradient(90deg, rgba(201,162,92,0.8), rgba(201,162,92,0)); margin: 10px 0; }
+  #barra-abajo { background: linear-gradient(180deg, #1C1A16, #100F0C); border-top: 1px solid rgba(201,162,92,0.5); }
+  .pest { color: #9C9584; }
+  .pest.activa { color: #FFFFFF; }
+  .pest.activa svg { filter: drop-shadow(0 0 4px rgba(233,196,106,0.6)); }
+  .peldano.actual { outline: 2px solid #E9C46A; }
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -143,7 +178,11 @@
 
 <!-- ===== INICIO ===== -->
 <div id="inicio" class="pantalla activa">
-  <h1>♞ Ajedrez JAT</h1>
+  <div class="encabezado">
+    <svg class="logo" viewBox="0 0 45 45"><g fill="url(#gBlanca)" stroke="#2A2118" stroke-width="1.6" stroke-linejoin="round"><path d="M14,34.5h18.5c0.5-7.5-1-14.5-4-19.5c-2-3.5-5-6-8.5-6.5l-0.6-3.2l-2.4,3.4l-1.6-1.4l-0.3,3.2c-3.2,2.5-5.2,6.5-5.7,10.5c-0.2,1.6,1,2.6,2.6,2l2.5-1c1.6-0.6,3.2-1,4.7-1.6c-1.2,4.6-4.2,8.4-5.2,14.1z"/><path d="M10,40h25a2,2 0 0 0 2,-2v-1.5a2.5,2.5 0 0 0 -2.5,-2.5h-24a2.5,2.5 0 0 0 -2.5,2.5v1.5a2,2 0 0 0 2,2z"/></g></svg>
+    <h1>Ajedrez JAT</h1>
+    <svg class="fondo-piezas" viewBox="0 0 120 90" fill="#FFFFFF"><path d="M20,85h30v-6h-4l-2-30h3v-5h-4v-6h-4v4h-4v-4h-4v4h-4v-4h-4v6h-3v5h3l-2,30h-4z"/><path d="M66,85h34v-6h-4c-2-8-4-16-4-26h4v-5h-6c3-2 5-5 5-9c0-5-4-9-9-9s-9,4-9,9c0,4 2,7 5,9h-6v5h4c0,10-2,18-4,26h-4z"/><path d="M84,16h4v-5h5v-4h-5v-5h-4v5h-5v4h5z"/></svg>
+  </div>
   <div id="botones-inicio"></div>
   <div id="resumen-inicio" class="tarjeta"></div>
 </div>

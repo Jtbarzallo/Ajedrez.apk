@@ -34,6 +34,9 @@
       Inicio nuevo con botón verde grande "Jugar" arriba y barra inferior propia: Inicio, Problemas (problema del día
       con aviso rojo si falta resolverlo + práctica por tema), Aprender (escalera), Aperturas y Más (dos jugadores,
       evaluar nivel, estadísticas, ajustes/respaldo/actualización). Íconos y colores propios de Ajedrez JAT.
+- [x] v1.7 (2026-11-30): pedido de Jorge: "que sea más estética" con una imagen de referencia. Tema nuevo: fondo oscuro
+      cálido con siluetas de piezas, tarjetas azul noche con borde dorado, botón Jugar verde con borde dorado y caballo,
+      tarjeta del peldaño con letra grande elegante (serif), línea dorada y escalera dibujada, barra inferior a juego.
 
 ## Pendiente / ideas
 - [ ] Más líneas de aperturas (Siciliana y Caro-Kann como alternativas con negras, más respuestas raras del rival).
@@ -65,3 +68,4 @@
 - 2026-11-30: v1.5 Maestro en el entrenador: assets/img/maestro_{normal,contento,preocupado}.png (recortadas de la imagen
   de Jorge, 220x280). Android avisa inicio/fin de la voz (UtteranceProgressListener → App.hablando). Sin cambios en el respaldo.
 - 2026-11-30: v1.6 Barra inferior (index.html #barra-abajo, app.js pintarBarra/pestana, pantallas problemas y mas). Sin cambios en el respaldo.
+- 2026-11-30: v1.7 Tema visual (index.html <style id="tema-jat">, encabezado con logo; app.js tarjeta .destacada). Sin cambios en el respaldo.

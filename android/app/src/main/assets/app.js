@@ -166,13 +166,15 @@
     if (!dg) {
       r = '<h3>¡Bienvenido!</h3><p class="tenue">Primero juega la <b>partida de evaluación</b>: analizo cada jugada tuya y te ubico en el peldaño correcto de la escalera.</p>';
     } else {
-      r = '<div class="tenue">Tu peldaño actual</div><div class="grande">' + (D.perfil.peldano > E.length ? '🏆 ¡Completada!' : 'Peldaño ' + pel.id) + '</div>' +
-        '<div style="font-size:21px;font-weight:bold">' + (D.perfil.peldano > E.length ? 'Terminaste la escalera' : esc(pel.titulo)) + '</div>' +
-        '<div class="tenue" style="margin-top:6px">Evaluación: precisión ' + dg.precision + ' % · ' + fechaCorta(dg.fecha).slice(0, 10) + '</div>';
+      r = '<div class="tenue">Tu peldaño actual</div><div class="grande-serif">' + (D.perfil.peldano > E.length ? '¡Campeón!' : 'Peldaño ' + pel.id) + '</div>' +
+        '<div style="font-size:22px;font-weight:bold;color:#F1DFA8">' + (D.perfil.peldano > E.length ? 'Terminaste la escalera' : esc(pel.titulo)) + '</div>' +
+        '<div class="linea-oro"></div><div class="tenue" style="padding-right:70px">Evaluación: precisión ' + dg.precision + ' % · ' + fechaCorta(dg.fecha).slice(0, 10) + '</div>' +
+        '<svg class="escalera-dib" viewBox="0 0 60 80"><g stroke="#C9A25C" stroke-width="3.5" stroke-linecap="round"><line x1="12" y1="4" x2="6" y2="76"/><line x1="48" y1="4" x2="42" y2="76"/><line x1="11" y1="16" x2="47" y2="16"/><line x1="10" y1="30" x2="46" y2="30"/><line x1="9" y1="44" x2="45" y2="44"/><line x1="8" y1="58" x2="44" y2="58"/></g></svg>';
     }
     var diario = D.diario[hoy()];
     $('resumen-inicio').innerHTML = r;
-    var b = '<button class="jugar" onclick="App.pantallaNueva(\'compu\')">Jugar<span class="sub">Contra el celular · nivel recomendado ' + nivelRecomendado() + '</span></button>';
+    $('resumen-inicio').className = 'tarjeta' + (dg ? ' destacada' : '');
+    var b = '<button class="jugar" onclick="App.pantallaNueva(\'compu\')">' + svgPieza('N').replace('<svg', '<svg class="icono"') + 'Jugar<span class="sub">Contra el celular · nivel ' + nivelRecomendado() + '</span></button>';
     if (D.actual && !D.actual.fin) {
       b += '<button class="boton principal" onclick="App.continuar()">▶ Continuar partida<span class="sub">' + esc(D.actual.titulo || 'Partida guardada') + ' · ' + D.actual.jugadas.length + ' jugadas</span></button>';
     }
