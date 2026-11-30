@@ -117,6 +117,45 @@
     if (p === 'historial') pintarHistorial();
     if (p === 'ajustes') pintarAjustes();
     if (p === 'aperturas') pintarAperturas();
+    if (p === 'problemas') pintarProblemas();
+    if (p === 'mas') pintarMas();
+    pintarBarra();
+  }
+
+  // ===================== BARRA DE ABAJO =====================
+  var PEST_DE = { inicio: 'inicio', problemas: 'problemas', escalera: 'aprender', leccion: null, aperturas: 'aperturas', mas: 'mas', historial: 'mas', ajustes: 'mas' };
+  function pintarBarra() {
+    var pest = PEST_DE[pantallaActual];
+    var ver = pest !== undefined && pest !== null;
+    $('barra-abajo').classList.toggle('ver', ver);
+    document.body.classList.toggle('con-barra', ver);
+    ['inicio', 'problemas', 'aprender', 'aperturas', 'mas'].forEach(function (k) { $('pest-' + k).classList.toggle('activa', k === pest); });
+    var g = $('pest-problemas').querySelector('.globo');
+    var pendiente = D.diario[hoy()] !== true;
+    if (pendiente && !g) $('pest-problemas').insertAdjacentHTML('beforeend', '<span class="globo">1</span>');
+    if (!pendiente && g) g.remove();
+  }
+  function pestana(k) { ir(k === 'aprender' ? 'escalera' : k); }
+
+  function pintarProblemas() {
+    var dia = D.diario[hoy()];
+    var h = '<button class="boton principal" onclick="App.diario()">🧩 Problema del día<span class="sub">' +
+      (dia === true ? '✔ Resuelto hoy' : dia === false ? 'Intentado hoy' : 'Uno nuevo cada día') + ' · racha: ' + racha() + ' días</span></button>' +
+      '<h2>Practicar por tema</h2>';
+    [4, 8, 2, 5, 6, 7, 3].forEach(function (id) {
+      var p = peldanoPorId(id), d = D.escalera[String(id)] || {};
+      h += '<button class="boton" onclick="App.practicar(' + id + ')">' + esc(p.titulo) + '<span class="sub">' + p.ejercicios.length + ' problemas' +
+        (d.mejor !== undefined ? ' · mejor: ' + d.mejor + ' %' : '') + '</span></button>';
+    });
+    $('problemas-cuerpo').innerHTML = h;
+  }
+
+  function pintarMas() {
+    var h = '<button class="boton" onclick="App.pantallaNueva(\'dos\')">👥 Dos jugadores<span class="sub">En el mismo celular, con reloj</span></button>' +
+      '<button class="boton" onclick="App.diagnostico()">🎯 ' + (D.perfil.diagnostico ? 'Volver a evaluar mi nivel' : 'Evaluar mi nivel') + '</button>' +
+      '<button class="boton" onclick="App.ir(\'historial\')">📊 Estadísticas e historial</button>' +
+      '<button class="boton" onclick="App.ir(\'ajustes\')">⚙ Ajustes, respaldo y actualización</button>';
+    $('mas-cuerpo').innerHTML = h;
   }
 
   // ===================== INICIO =====================
@@ -133,19 +172,13 @@
     }
     var diario = D.diario[hoy()];
     $('resumen-inicio').innerHTML = r;
-    var b = '';
+    var b = '<button class="jugar" onclick="App.pantallaNueva(\'compu\')">Jugar<span class="sub">Contra el celular · nivel recomendado ' + nivelRecomendado() + '</span></button>';
     if (D.actual && !D.actual.fin) {
       b += '<button class="boton principal" onclick="App.continuar()">▶ Continuar partida<span class="sub">' + esc(D.actual.titulo || 'Partida guardada') + ' · ' + D.actual.jugadas.length + ' jugadas</span></button>';
     }
-    if (!dg) b += '<button class="boton principal" onclick="App.diagnostico()">🎯 Evaluar mi nivel<span class="sub">Una partida contra la computadora para saber en qué peldaño empiezas</span></button>';
-    b += '<button class="boton ' + (dg ? 'principal' : '') + '" onclick="App.ir(\'escalera\')">🪜 Escalera de Ajedrez<span class="sub">Lecciones y ejercicios paso a paso</span></button>';
-    b += '<button class="boton" onclick="App.ir(\'aperturas\')">📖 Aperturas según el rival<span class="sub">Qué jugar según lo que haga el rival · aprender y practicar</span></button>';
-    b += '<button class="boton" onclick="App.pantallaNueva(\'compu\')">🤖 Jugar contra el celular<span class="sub">8 niveles, con entrenador, pistas y deshacer</span></button>';
-    b += '<button class="boton" onclick="App.pantallaNueva(\'dos\')">👥 Dos jugadores<span class="sub">En el mismo celular, con reloj</span></button>';
-    b += '<button class="boton" onclick="App.diario()">🧩 Problema del día<span class="sub">' + (diario === true ? '✔ Resuelto hoy' : diario === false ? 'Intentado hoy' : 'Uno nuevo cada día') + ' · racha: ' + racha() + ' días</span></button>';
-    if (dg) b += '<button class="boton" onclick="App.diagnostico()">🎯 Volver a evaluar mi nivel</button>';
-    b += '<button class="boton" onclick="App.ir(\'historial\')">📊 Estadísticas e historial</button>';
-    b += '<button class="boton" onclick="App.ir(\'ajustes\')">⚙ Ajustes y respaldo</button>';
+    if (!dg) b += '<button class="boton principal" onclick="App.diagnostico()">🎯 Evaluar mi nivel<span class="sub">Una partida para saber en qué peldaño empiezas</span></button>';
+    b += '<button class="boton" onclick="App.ir(\'escalera\')">🪜 Seguir en la escalera<span class="sub">' + (D.perfil.peldano > E.length ? 'Escalera completada' : 'Peldaño ' + pel.id + ': ' + esc(pel.titulo)) + '</span></button>';
+    if (diario !== true) b += '<button class="boton" onclick="App.diario()">🧩 Problema del día<span class="sub">Racha: ' + racha() + ' días</span></button>';
     $('botones-inicio').innerHTML = b;
   }
   function racha() {
@@ -1529,7 +1562,7 @@
     verPartida: verPartida, ajuste: ajuste, respaldarAhora: respaldarAhora, recuperar: recuperar, respaldoElegido: respaldoElegido,
     buscarActualizacion: buscarActualizacion, resultadoActualizacion: resultadoActualizacion, actualizar: actualizar,
     progresoActualizacion: progresoActualizacion, permisoInstalar: permisoInstalar, errorActualizacion: errorActualizacion,
-    hablando: hablando,
+    hablando: hablando, pestana: pestana,
     borrarTodo: borrarTodo, abrirLinea: abrirLinea, chuleta: chuleta, apAzar: apAzar, iniciarApertura: iniciarApertura,
     verJugadaApertura: verJugadaApertura, seguirDesdeApertura: seguirDesdeApertura, confirmarBorrar: confirmarBorrar, atras: atras,
     _estado: function () { return { J: J, D: D }; }

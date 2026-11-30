@@ -30,6 +30,10 @@
       como entrenador. Aparece en el cuadro del entrenador: normal (explica), contento (buena jugada / correcto),
       preocupado (error). Se mueve mientras habla la voz.
       (Jorge había pedido primero a Anatoli Karpov: se le explicó que no se usa la imagen de una persona real.)
+- [x] v1.6 (2026-11-30): Jorge envió una captura de otra app de ajedrez como referencia (botón Jugar + barra inferior).
+      Inicio nuevo con botón verde grande "Jugar" arriba y barra inferior propia: Inicio, Problemas (problema del día
+      con aviso rojo si falta resolverlo + práctica por tema), Aprender (escalera), Aperturas y Más (dos jugadores,
+      evaluar nivel, estadísticas, ajustes/respaldo/actualización). Íconos y colores propios de Ajedrez JAT.
 
 ## Pendiente / ideas
 - [ ] Más líneas de aperturas (Siciliana y Caro-Kann como alternativas con negras, más respuestas raras del rival).
@@ -60,3 +64,4 @@
 - 2026-11-30: v1.4 Tablero nuevo (index.html: .marco/.tabla y degradados gBlanca/gNegra; app.js: piezas SVG propias). Sin cambios en el respaldo.
 - 2026-11-30: v1.5 Maestro en el entrenador: assets/img/maestro_{normal,contento,preocupado}.png (recortadas de la imagen
   de Jorge, 220x280). Android avisa inicio/fin de la voz (UtteranceProgressListener → App.hablando). Sin cambios en el respaldo.
+- 2026-11-30: v1.6 Barra inferior (index.html #barra-abajo, app.js pintarBarra/pestana, pantallas problemas y mas). Sin cambios en el respaldo.
