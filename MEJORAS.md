@@ -37,6 +37,10 @@
 - [x] v1.7 (2026-11-30): pedido de Jorge: "que sea más estética" con una imagen de referencia. Tema nuevo: fondo oscuro
       cálido con siluetas de piezas, tarjetas azul noche con borde dorado, botón Jugar verde con borde dorado y caballo,
       tarjeta del peldaño con letra grande elegante (serif), línea dorada y escalera dibujada, barra inferior a juego.
+- [x] v1.8 (2026-11-30): pedido de Jorge: "la voz no me gusta, hay voces de hombre mejores, menos robóticas".
+      ⚙ Ajustes → 🗣 Voz del maestro: lista de todas las voces en español del celular (calidad, si usa internet o hay
+      que descargarla) con ▶ Probar y Elegir; deslizadores de Tono (más grave) y Velocidad; botón para abrir los
+      ajustes de voz de Android y descargar voces de Google. Por defecto: la mejor voz instalada y tono algo grave (0.85).
 
 ## Pendiente / ideas
 - [ ] Más líneas de aperturas (Siciliana y Caro-Kann como alternativas con negras, más respuestas raras del rival).
@@ -69,3 +73,6 @@
   de Jorge, 220x280). Android avisa inicio/fin de la voz (UtteranceProgressListener → App.hablando). Sin cambios en el respaldo.
 - 2026-11-30: v1.6 Barra inferior (index.html #barra-abajo, app.js pintarBarra/pestana, pantallas problemas y mas). Sin cambios en el respaldo.
 - 2026-11-30: v1.7 Tema visual (index.html <style id="tema-jat">, encabezado con logo; app.js tarjeta .destacada). Sin cambios en el respaldo.
+- 2026-11-30: v1.8 Elegir voz (MainActivity.kt: vocesDisponibles/ponerVoz/abrirAjustesVoz, aplicarVozGuardada).
+  Respaldo: la voz, el tono y la velocidad elegidos se guardan también en el respaldo (ajustes.vozNombre/tono/velocidad)
+  y se vuelven a aplicar al abrir la app.

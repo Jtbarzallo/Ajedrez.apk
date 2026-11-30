@@ -69,7 +69,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val t = tts ?: return
             val r = t.setLanguage(Locale("es", "ES"))
             if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) t.setLanguage(Locale("es"))
-            t.setSpeechRate(0.95f)
+            aplicarVozGuardada()
             t.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                 override fun onStart(id: String?) { js("App.hablando(true)") }
                 override fun onDone(id: String?) { js("App.hablando(false)") }
@@ -80,7 +80,68 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Voz, tono y velocidad elegidos por el usuario (se recuerdan). Por defecto: la mejor voz en español y tono más grave. */
+    private fun aplicarVozGuardada() {
+        val t = tts ?: return
+        val p = prefs()
+        val nombre = p.getString("voz", null)
+        val voces = try { t.voices?.filter { it.locale.language == "es" } ?: emptyList() } catch (e: Exception) { emptyList() }
+        val elegida = voces.firstOrNull { it.name == nombre }
+            ?: voces.filter { !it.isNetworkConnectionRequired && !(it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) ?: false) }
+                .maxByOrNull { it.quality }
+        if (elegida != null) try { t.voice = elegida } catch (e: Exception) { }
+        t.setPitch(p.getFloat("tono", 0.85f))
+        t.setSpeechRate(p.getFloat("velocidad", 0.95f))
+    }
+
     inner class Puente {
+        /** Voces en español del celular: [{nombre, idioma, calidad, internet, actual}] */
+        @JavascriptInterface
+        fun vocesDisponibles(): String {
+            val arr = org.json.JSONArray()
+            val t = tts ?: return arr.toString()
+            if (!ttsListo) return arr.toString()
+            val actual = try { t.voice?.name } catch (e: Exception) { null }
+            val voces = try { t.voices?.filter { it.locale.language == "es" } ?: emptyList() } catch (e: Exception) { emptyList() }
+            voces.sortedWith(compareByDescending<android.speech.tts.Voice> { it.quality }.thenBy { it.name }).forEach { v ->
+                val noInstalada = v.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) ?: false
+                arr.put(JSONObject()
+                    .put("nombre", v.name)
+                    .put("idioma", v.locale.displayCountry.ifEmpty { v.locale.toLanguageTag() })
+                    .put("calidad", v.quality)
+                    .put("internet", v.isNetworkConnectionRequired)
+                    .put("noInstalada", noInstalada)
+                    .put("actual", v.name == actual))
+            }
+            return arr.toString()
+        }
+
+        /** Cambia voz/tono/velocidad, lo recuerda y dice una frase de prueba. nombre vacío = no cambiar la voz. */
+        @JavascriptInterface
+        fun ponerVoz(nombre: String, tono: Float, velocidad: Float, prueba: String) {
+            runOnUiThread {
+                val t = tts ?: return@runOnUiThread
+                val e = prefs().edit()
+                if (nombre.isNotEmpty()) {
+                    val v = try { t.voices?.firstOrNull { it.name == nombre } } catch (x: Exception) { null }
+                    if (v != null) { try { t.voice = v } catch (x: Exception) { }; e.putString("voz", nombre) }
+                }
+                t.setPitch(tono); t.setSpeechRate(velocidad)
+                e.putFloat("tono", tono).putFloat("velocidad", velocidad).apply()
+                if (prueba.isNotEmpty() && ttsListo) t.speak(prueba, TextToSpeech.QUEUE_FLUSH, null, "jat")
+            }
+        }
+
+        /** Abre los ajustes de voz de Android (para descargar voces mejores). */
+        @JavascriptInterface
+        fun abrirAjustesVoz() {
+            runOnUiThread {
+                try { startActivity(Intent("com.android.settings.TTS_SETTINGS")) } catch (e: Exception) {
+                    try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (x: Exception) { }
+                }
+            }
+        }
+
         @JavascriptInterface
         fun hablar(texto: String) {
             if (ttsListo) tts?.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "jat")

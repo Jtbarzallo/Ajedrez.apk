@@ -1467,6 +1467,7 @@
     var ruta = '';
     try { if (window.Android && Android.rutaRespaldo) ruta = Android.rutaRespaldo(); } catch (e) { }
     var h = '<button class="boton" onclick="App.ajuste(\'voz\')">🔊 Decir las jugadas en voz alta: <b>' + (a.voz ? 'SÍ' : 'NO') + '</b></button>' +
+      '<button class="boton" onclick="App.elegirVoz()">🗣 Voz del maestro<span class="sub">Elige entre las voces de tu celular, el tono y la velocidad</span></button>' +
       '<button class="boton" onclick="App.ajuste(\'entrenador\')">🎓 Entrenador (explica tus errores): <b>' + (a.entrenador ? 'SÍ' : 'NO') + '</b></button>' +
       '<button class="boton" onclick="App.ajuste(\'girar\')">↕ Dos jugadores: girar el tablero en cada turno: <b>' + (a.girar ? 'SÍ' : 'NO') + '</b></button>' +
       '<button class="boton" onclick="App.ajuste(\'coords\')">🔤 Mostrar letras y números del tablero: <b>' + (a.coords ? 'SÍ' : 'NO') + '</b></button>' +
@@ -1507,6 +1508,59 @@
   }
   function confirmarBorrar() { D = datosIniciales(); guardar(); ir('inicio'); aviso('Listo: empezaste de cero'); }
 
+
+
+  // ===================== VOZ DEL MAESTRO =====================
+  var FRASE_PRUEBA = 'Hola Jorge. Buena jugada: el caballo controla el centro.';
+  function elegirVoz() {
+    if (!(window.Android && Android.vocesDisponibles)) { aviso('Solo disponible en la app del celular'); return; }
+    var lista = [];
+    try { lista = JSON.parse(Android.vocesDisponibles()); } catch (e) { }
+    var a = D.ajustes;
+    if (a.tono === undefined) a.tono = 0.85;
+    if (a.velocidad === undefined) a.velocidad = 0.95;
+    var h = '<h2>🗣 Voz del maestro</h2>';
+    h += '<div class="tarjeta"><div class="dato" style="border:none"><span>Tono</span><b id="v-tono">' + tonoTxt(a.tono) + '</b></div>' +
+      '<input type="range" min="0.5" max="1.4" step="0.05" value="' + a.tono + '" style="width:100%" oninput="App.vozDeslizar(\'tono\', this.value)" onchange="App.vozProbar()">' +
+      '<div class="dato" style="border:none"><span>Velocidad</span><b id="v-vel">' + velTxt(a.velocidad) + '</b></div>' +
+      '<input type="range" min="0.6" max="1.4" step="0.05" value="' + a.velocidad + '" style="width:100%" oninput="App.vozDeslizar(\'velocidad\', this.value)" onchange="App.vozProbar()"></div>';
+    if (!lista.length) h += '<p>No encontré voces en español todavía. Toca el botón de abajo para instalar voces, o espera unos segundos y vuelve a abrir.</p>';
+    else {
+      h += '<p class="tenue">Toca ▶ para escuchar cada voz y "Elegir" para quedarte con ella. Las de <b>alta calidad</b> suenan menos robóticas.</p>';
+      lista.forEach(function (v, i) {
+        var cal = v.calidad >= 400 ? 'alta calidad' : v.calidad >= 300 ? 'buena' : 'normal';
+        var extra = v.noInstalada ? ' · hay que descargarla' : v.internet ? ' · usa internet' : '';
+        h += '<div class="tarjeta" style="padding:10px;' + (v.actual ? 'outline:3px solid var(--acento)' : '') + '"><div style="font-weight:bold">' + (v.actual ? '✔ ' : '') + 'Voz ' + (i + 1) + ' · ' + esc(v.idioma) + '</div>' +
+          '<div class="tenue" style="font-size:15px">' + cal + extra + ' · ' + esc(v.nombre) + '</div>' +
+          '<div class="fila"><button class="boton chico" onclick="App.vozProbar(\'' + esc(v.nombre) + '\', false)">▶ Probar</button>' +
+          '<button class="boton chico principal" onclick="App.vozProbar(\'' + esc(v.nombre) + '\', true)">Elegir</button></div></div>';
+      });
+    }
+    h += '<button class="boton" onclick="Android.abrirAjustesVoz()">⬇ Descargar voces mejores<span class="sub">Abre los ajustes de voz de Android. Elige "Servicios de voz de Google" → Instalar datos de voz → Español</span></button>' +
+      '<button class="boton centro" onclick="App.cerrarModal()">Listo</button>';
+    modal(h);
+  }
+  function tonoTxt(v) { v = +v; return v < 0.8 ? 'grave' : v < 0.95 ? 'algo grave' : v <= 1.05 ? 'normal' : 'agudo'; }
+  function velTxt(v) { v = +v; return v < 0.85 ? 'lenta' : v <= 1.05 ? 'normal' : 'rápida'; }
+  function vozDeslizar(k, v) {
+    D.ajustes[k] = +v;
+    var e = $(k === 'tono' ? 'v-tono' : 'v-vel');
+    if (e) e.textContent = k === 'tono' ? tonoTxt(v) : velTxt(v);
+  }
+  var vozProbando = '';
+  function vozProbar(nombre, elegir) {
+    var a = D.ajustes;
+    if (nombre === undefined) nombre = '';
+    if (elegir) { a.vozNombre = nombre; }
+    guardar();
+    // Probar una voz sin elegirla: se escucha, pero luego se vuelve a la elegida
+    try { Android.ponerVoz(nombre || a.vozNombre || '', a.tono, a.velocidad, FRASE_PRUEBA); } catch (e) { }
+    if (nombre && !elegir) {
+      clearTimeout(vozProbando);
+      vozProbando = setTimeout(function () { try { Android.ponerVoz(a.vozNombre || '', a.tono, a.velocidad, ''); } catch (e) { } }, 6000);
+    }
+    if (elegir) { aviso('✔ Voz elegida'); setTimeout(elegirVoz, 300); }
+  }
 
   // ===================== ACTUALIZADOR =====================
   var actManual = false;
@@ -1564,7 +1618,7 @@
     verPartida: verPartida, ajuste: ajuste, respaldarAhora: respaldarAhora, recuperar: recuperar, respaldoElegido: respaldoElegido,
     buscarActualizacion: buscarActualizacion, resultadoActualizacion: resultadoActualizacion, actualizar: actualizar,
     progresoActualizacion: progresoActualizacion, permisoInstalar: permisoInstalar, errorActualizacion: errorActualizacion,
-    hablando: hablando, pestana: pestana,
+    hablando: hablando, pestana: pestana, elegirVoz: elegirVoz, vozDeslizar: vozDeslizar, vozProbar: vozProbar,
     borrarTodo: borrarTodo, abrirLinea: abrirLinea, chuleta: chuleta, apAzar: apAzar, iniciarApertura: iniciarApertura,
     verJugadaApertura: verJugadaApertura, seguirDesdeApertura: seguirDesdeApertura, confirmarBorrar: confirmarBorrar, atras: atras,
     _estado: function () { return { J: J, D: D }; }
@@ -1572,6 +1626,7 @@
 
   cargar();
   ir('inicio');
+  setTimeout(function () { try { if (window.Android && Android.ponerVoz && D.ajustes.vozNombre) Android.ponerVoz(D.ajustes.vozNombre, D.ajustes.tono || 0.85, D.ajustes.velocidad || 0.95, ''); } catch (e) { } }, 2500);
   // Revisar actualización una vez al día, sin molestar si no hay
   if (D.revisionActualizacion !== hoy()) setTimeout(function () { buscarActualizacion(false); }, 1500);
 })();
