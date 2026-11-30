@@ -569,7 +569,98 @@
 
   function esMate(v) { return Math.abs(v) > MATE - 100; }
 
-  // Analiza la jugada m hecha en pos. Devuelve pérdida y explicación sencilla.
+  function art(t) { return (t === 'Q' || t === 'R') ? 'la' : 'el'; }
+  function piezaTxt(p, sq) { var t = tipo(p); return art(t) + ' ' + NOMBRE[t] + (sq !== undefined ? ' de ' + nombreCasilla(sq) : ''); }
+  function loLa(p) { var t = tipo(p); return (t === 'Q' || t === 'R') ? 'la' : 'lo'; }
+  function otro(c) { return c === 'w' ? 'b' : 'w'; }
+
+  // Lo que "color" podría capturar con ganancia si le tocara jugar (amenazas). También si amenaza mate.
+  function amenazas(pos, color) {
+    var p = copiar(pos);
+    p.turno = color; p.alPaso = -1;
+    var res = { mate: false, capturas: [] };
+    res.jaque = enJaque(p, otro(color));
+    var ls = legales(p);
+    var porCasilla = {};
+    for (var i = 0; i < ls.length; i++) {
+      var m = ls[i];
+      if (!m.captura || m.alPaso) continue;
+      var V = VALOR[tipo(m.captura)], A = VALOR[tipo(m.pieza)];
+      var def = atacada(p.b, m.a, otro(color));
+      var g = !def ? V : V - A;
+      if (g >= 100 && (!porCasilla[m.a] || porCasilla[m.a].g < g)) porCasilla[m.a] = { sq: m.a, g: g, pieza: m.captura, atacante: m.pieza, de: m.de };
+    }
+    for (var k in porCasilla) res.capturas.push(porCasilla[k]);
+    res.capturas.sort(function (a, b) { return b.g - a.g; });
+    if (!res.jaque) { try { res.mate = mateEn(p, 1); } catch (e) { } }
+    return res;
+  }
+
+  // ¿Para qué sirve la jugada m? Devuelve frases sencillas con el objetivo.
+  function objetivoJugada(pos, m) {
+    var S = pos.turno, O = otro(S), f = [];
+    var P2 = copiar(pos); hacer(P2, m);
+    var est = legales(P2).length === 0;
+    if (est && enJaque(P2)) return ['Da jaque mate y gana la partida.'];
+    var tm = tipo(m.pieza);
+    // 1) captura
+    if (m.captura) {
+      var V = VALOR[tipo(m.captura)], A = VALOR[tm];
+      var def = m.alPaso ? true : atacada(pos.b, m.a, O);
+      if (!def) f.push('Captura ' + piezaTxt(m.captura) + ' gratis, porque nadie ' + loLa(m.captura) + ' defiende (ganas ' + Math.round(V / 100) + ' punto' + (V >= 200 ? 's' : '') + ').');
+      else if (V > A + 50) f.push('Gana material: cambias tu ' + NOMBRE[tm] + ' (' + Math.round(A / 100) + ') por su ' + NOMBRE[tipo(m.captura)] + ' (' + Math.round(V / 100) + ').');
+      else f.push('Cambia piezas: capturas ' + piezaTxt(m.captura) + ' y simplificas la posición.');
+    }
+    // 2) defensa: ¿qué amenazaba el rival antes y ya no?
+    var antes = amenazas(pos, O);
+    var despues = amenazas(P2, O);
+    if (antes.mate && !despues.mate) f.push('Evita el jaque mate que preparaba el rival.');
+    if (antes.capturas.length) {
+      var t = antes.capturas[0];
+      var sigue = despues.capturas.some(function (x) { return x.sq === t.sq || (x.sq === m.a && m.de === t.sq); });
+      if (!sigue) {
+        if (m.de === t.sq) f.push('Saca a ' + piezaTxt(t.pieza, t.sq) + ' del ataque (' + piezaTxt(t.atacante) + ' rival ' + loLa(t.pieza) + ' iba a capturar).');
+        else if (m.captura && m.a === t.de) f.push('Además elimina a la pieza que atacaba a tu ' + NOMBRE[tipo(t.pieza)] + '.');
+        else f.push('Defiende a tu ' + NOMBRE[tipo(t.pieza)] + ' de ' + nombreCasilla(t.sq) + ', que estaba atacado.');
+      }
+    }
+    // 3) amenazas nuevas que crea
+    var mias0 = amenazas(pos, S), mias = amenazas(P2, S);
+    var nuevas = mias.capturas.filter(function (x) { return !mias0.capturas.some(function (y) { return y.sq === x.sq; }); });
+    if (mias.mate && !mias0.mate) f.push('Amenaza dar jaque mate en la próxima jugada.');
+    else if (enJaque(P2) && nuevas.length >= 1) f.push('Hace un DOBLE ATAQUE con jaque: el rey tiene que salir del jaque y después capturas ' + piezaTxt(nuevas[0].pieza, nuevas[0].sq) + '.');
+    else if (nuevas.length >= 2) f.push('Hace un DOBLE ATAQUE: amenaza ' + piezaTxt(nuevas[0].pieza, nuevas[0].sq) + ' y ' + piezaTxt(nuevas[1].pieza, nuevas[1].sq) + '. El rival no puede salvar las dos.');
+    else if (nuevas.length === 1) f.push('Crea una amenaza: ataca ' + piezaTxt(nuevas[0].pieza, nuevas[0].sq) + '.');
+    if (enJaque(P2) && !m.captura && !nuevas.length) f.push('Da jaque: obliga al rival a responder y le quitas tiempo.');
+    // 4) ideas de apertura y posición
+    if (m.enroque) f.push('Enroca: pone al rey a salvo y conecta las torres.');
+    var filaInicial = S === 'w' ? 7 : 0;
+    if ((tm === 'N' || tm === 'B') && fila(m.de) === filaInicial && pos.numero <= 15 && !m.captura) f.push('Desarrolla ' + art(tm) + ' ' + NOMBRE[tm] + ': lo saca de su casilla inicial para que participe en el juego.');
+    if (tm === 'P' && [27, 28, 35, 36].indexOf(m.a) >= 0 && pos.numero <= 15) f.push('Ocupa el centro con un peón: más espacio para tus piezas.');
+    if (m.corona) f.push('Corona el peón: ¡ganas una ' + NOMBRE[m.corona] + '!');
+    if (tm === 'P' && !m.corona && (S === 'w' ? fila(m.a) <= 2 : fila(m.a) >= 5) && !m.captura) f.push('Avanza el peón hacia la coronación.');
+    if (!f.length) {
+      if (tm === 'K' && fase(pos.b) <= 1300) f.push('Activa al rey: en el final el rey es una pieza fuerte que debe acercarse al centro y a los peones.');
+      else f.push('Mejora la posición de ' + art(tm) + ' ' + NOMBRE[tm] + ': desde ' + nombreCasilla(m.a) + ' controla más casillas importantes.');
+    }
+    return f.slice(0, 3);
+  }
+
+  // Ejemplo de cómo sigue: la jugada, la respuesta del rival y la siguiente tuya
+  function lineaEjemplo(pos, m) {
+    var p = copiar(pos), out = [frase(p, m)];
+    hacer(p, m);
+    for (var i = 0; i < 2; i++) {
+      if (legales(p).length === 0) break;
+      var r = mejor(p, 2, 500);
+      if (!r) break;
+      out.push((i === 0 ? '(rival) ' : '') + frase(p, r.m));
+      hacer(p, r.m);
+    }
+    return out.join(' → ');
+  }
+
+  // Analiza la jugada m hecha en pos. Devuelve pérdida, qué falló y el objetivo de la mejor jugada.
   function analizarJugada(pos, m, prof) {
     prof = prof || 3;
     var todas = puntuarTodas(pos, prof, 3500);
@@ -579,62 +670,64 @@
     if (!suya) suya = { m: m, v: mejorJ.v };
     var perdida = mejorJ.v - suya.v;
     if (esMate(mejorJ.v) && esMate(suya.v) && mejorJ.v > 0 && suya.v > 0) perdida = Math.min(perdida, 30);
-    // limitar para promedios
     var perdidaTope = Math.max(0, Math.min(perdida, 1000));
     var r = {
       mejor: mejorJ.m, mejorSan: san(pos, mejorJ.m), mejorFrase: frase(pos, mejorJ.m),
       vMejor: mejorJ.v, vSuya: suya.v, perdida: perdidaTope, esMejor: uci(mejorJ.m) === uci(m) || perdida <= 5,
-      calidad: '', explicacion: ''
+      calidad: '', explicacion: '', problema: '', objetivo: [], linea: '', puntos: 0
     };
-    if (r.esMejor) { r.calidad = 'mejor'; }
+    if (r.esMejor) r.calidad = 'mejor';
     else if (perdida < 50) r.calidad = 'buena';
     else if (perdida < 120) r.calidad = 'imprecisa';
     else if (perdida < 300) r.calidad = 'error';
     else r.calidad = 'grave';
+    r.puntos = esMate(mejorJ.v) || esMate(suya.v) ? 0 : Math.max(1, Math.round(perdida / 100));
 
-    // Explicación
-    var p2 = copiar(pos);
+    if (r.calidad === 'mejor') { r.explicacion = '¡Muy bien! Es la mejor jugada.'; return r; }
+    if (r.calidad === 'buena') { r.explicacion = 'Buena jugada.'; return r; }
+
+    // ¿Qué falló en la jugada del jugador?
     var nom = NOMBRE[tipo(m.pieza)];
-    var exp = '';
-    if (r.calidad === 'mejor') exp = '¡Muy bien! Es la mejor jugada.';
-    else if (r.calidad === 'buena') exp = 'Buena jugada.';
-    else {
-      if (mejorJ.v > MATE - 100 && !(suya.v > MATE - 100)) {
-        var nm = Math.ceil((MATE - mejorJ.v) / 2);
-        exp = nm === 1 ? 'Tenías jaque mate con ' + r.mejorFrase.replace('. ¡Jaque mate!', '') + '.'
-                       : 'Tenías un mate en ' + nm + ' empezando con ' + r.mejorFrase + '.';
-      } else if (suya.v < -MATE + 100) {
-        hacer(p2, m);
-        var resp = mejor(p2, 3, 1500);
-        exp = 'Cuidado: esta jugada deja que el rival te dé jaque mate' + (resp ? ' (por ejemplo con ' + frase(p2, resp.m).replace('. ¡Jaque mate!', '').replace('. Jaque', '') + ')' : '') + '.';
+    var p2 = copiar(pos);
+    var prob = '';
+    if (suya.v < -MATE + 100) {
+      hacer(p2, m);
+      var rm = mejor(p2, 3, 1500);
+      prob = 'Deja que el rival te dé jaque mate' + (rm ? ' con ' + frase(p2, rm.m).replace('. ¡Jaque mate!', '').replace('. Jaque', '') : '') + '.';
+    } else if (mejorJ.v > MATE - 100 && !(suya.v > MATE - 100)) {
+      var nm = Math.ceil((MATE - mejorJ.v) / 2);
+      prob = nm === 1 ? 'Tenías jaque mate en una jugada y no lo diste.' : 'Tenías un mate forzado en ' + nm + ' jugadas.';
+    } else {
+      hacer(p2, m);
+      var resp = mejor(p2, 2, 1200);
+      if (resp && resp.m.captura) {
+        var cap = resp.m.captura;
+        if (resp.m.a === m.a) prob = 'Pusiste tu ' + nom + ' en ' + nombreCasilla(m.a) + ', donde el rival lo captura con ' + piezaTxt(resp.m.pieza) + '.';
+        else prob = 'Tu ' + NOMBRE[tipo(cap)] + ' de ' + nombreCasilla(resp.m.a) + ' queda sin defensa: el rival lo captura con ' + piezaTxt(resp.m.pieza) + '.';
       } else {
-        // ¿qué hace el rival después?
-        hacer(p2, m);
-        var resp2 = mejor(p2, 2, 1200);
-        var dicho = false;
-        if (resp2 && resp2.m.captura) {
-          var cap = resp2.m.captura;
-          var capNom = NOMBRE[tipo(cap)];
-          if (resp2.m.a === m.a) exp = 'Moviste tu ' + nom + ' a ' + nombreCasilla(m.a) + ', pero ahí el rival lo captura con ' + NOMBRE[tipo(resp2.m.pieza)] + ' y pierdes material.';
-          else exp = 'Tu ' + capNom + ' en ' + nombreCasilla(resp2.m.a) + ' queda sin defensa: el rival lo puede capturar con ' + NOMBRE[tipo(resp2.m.pieza)] + '.';
-          dicho = true;
+        var antes = amenazas(pos, otro(pos.turno));
+        var desp = amenazas(p2, p2.turno);
+        if (antes.capturas.length && desp.capturas.some(function (x) { return x.sq === antes.capturas[0].sq; }))
+          prob = 'No atendiste la amenaza del rival: sigue atacando tu ' + NOMBRE[tipo(antes.capturas[0].pieza)] + ' de ' + nombreCasilla(antes.capturas[0].sq) + '.';
+        else if (mejorJ.m.captura) prob = 'Dejaste pasar una captura que ganaba material.';
+        else {
+          var tu = tipo(m.pieza), apertura = pos.numero <= 12;
+          if (apertura && tu === 'K' && !m.enroque) prob = 'Mover el rey al comienzo es peligroso: pierdes el derecho a enrocar y tu rey queda expuesto en el centro.';
+          else if (apertura && tu === 'Q' && pos.numero <= 6) prob = 'Sacar la dama tan temprano no conviene: el rival la ataca con sus piezas y gana tiempo para desarrollarse.';
+          else if (apertura && tu === 'P' && (col(m.de) === 0 || col(m.de) === 7)) prob = 'Mover los peones de las orillas (a o h) en la apertura no ayuda: no controla el centro ni desarrolla piezas.';
+          else if (apertura && (tu === 'N' || tu === 'B') && fila(m.de) !== (pos.turno === 'w' ? 7 : 0)) prob = 'Moviste otra vez una pieza que ya estaba desarrollada; en la apertura conviene sacar piezas nuevas.';
+          else prob = r.calidad === 'imprecisa' ? 'No es mala, pero hay otra jugada que aprovecha mejor la posición.' : 'Dejaste pasar una jugada mucho mejor.';
         }
-        if (mejorJ.m.captura && (!dicho || VALOR[tipo(mejorJ.m.captura)] >= 300)) {
-          exp += (exp ? ' ' : '') + 'Además podías capturar ' + (tipo(mejorJ.m.captura) === 'Q' || tipo(mejorJ.m.captura) === 'R' || tipo(mejorJ.m.captura) === 'P' ? 'la ' : 'el ') + NOMBRE[tipo(mejorJ.m.captura)] + ' en ' + nombreCasilla(mejorJ.m.a) + ' con ' + NOMBRE[tipo(mejorJ.m.pieza)] + '.';
-          if (!dicho) exp = exp.replace('Además podías', 'Podías');
-          dicho = true;
-        }
-        if (!dicho) exp = 'Había una jugada mejor: ' + r.mejorFrase + '.';
-        else exp += ' Lo mejor era: ' + r.mejorFrase + '.';
-        if (!esMate(mejorJ.v) && !esMate(suya.v)) exp += ' (Pierdes unos ' + Math.max(1, Math.round(perdida / 100)) + ' puntos de ventaja; 1 punto = 1 peón).';
       }
     }
-    r.explicacion = exp.replace(/articulo/g, '');
-    // la Torre/la Dama/el Peón: género correcto
-    r.explicacion = r.explicacion.replace(/la Peón/g, 'el Peón').replace(/Tu Torre en ([a-h][1-8]) queda sin defensa: el rival lo/g, 'Tu Torre en $1 queda sin defensa: el rival la')
-      .replace(/Tu Dama en ([a-h][1-8]) queda sin defensa: el rival lo/g, 'Tu Dama en $1 queda sin defensa: el rival la')
-      .replace(/tu Torre a ([a-h][1-8]), pero ahí el rival lo/g, 'tu Torre a $1, pero ahí el rival la')
-      .replace(/tu Dama a ([a-h][1-8]), pero ahí el rival lo/g, 'tu Dama a $1, pero ahí el rival la');
+    if (r.puntos) prob += ' Pierdes ' + (r.puntos > 1 ? 'unos ' + r.puntos + ' puntos' : '1 punto') + ' de ventaja (1 punto = 1 peón).';
+    r.problema = prob.replace(/Tu Torre de ([a-h][1-8]) queda sin defensa: el rival lo/g, 'Tu Torre de $1 queda sin defensa: el rival la')
+      .replace(/Tu Dama de ([a-h][1-8]) queda sin defensa: el rival lo/g, 'Tu Dama de $1 queda sin defensa: el rival la')
+      .replace(/tu Torre en ([a-h][1-8]), donde el rival lo/g, 'tu Torre en $1, donde el rival la')
+      .replace(/tu Dama en ([a-h][1-8]), donde el rival lo/g, 'tu Dama en $1, donde el rival la');
+    try { r.objetivo = objetivoJugada(pos, mejorJ.m); } catch (e) { r.objetivo = []; }
+    try { r.linea = lineaEjemplo(pos, mejorJ.m); } catch (e) { r.linea = ''; }
+    r.explicacion = r.problema + ' Lo mejor era ' + r.mejorFrase + '. Objetivo: ' + r.objetivo.join(' ');
     return r;
   }
 
@@ -692,7 +785,7 @@
     enJaque: enJaque, reyDe: reyDe, atacada: atacada, uci: uci, buscarJugada: buscarJugada, san: san, frase: frase,
     nombreCasilla: nombreCasilla, casilla: casilla, colorDe: colorDe, tipo: tipo, esBlanca: esBlanca,
     evaluar: evaluar, puntuarTodas: puntuarTodas, mejor: mejor, jugadaComputadora: jugadaComputadora,
-    analizarJugada: analizarJugada, mateEn: mateEn, jugadaDaMateEn: jugadaDaMateEn, mejorDefensa: mejorDefensa,
+    analizarJugada: analizarJugada, objetivoJugada: objetivoJugada, amenazas: amenazas, lineaEjemplo: lineaEjemplo, mateEn: mateEn, jugadaDaMateEn: jugadaDaMateEn, mejorDefensa: mejorDefensa,
     textoPuntaje: textoPuntaje, esMate: esMate, hacer: hacer, deshacer: deshacer
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Motor;

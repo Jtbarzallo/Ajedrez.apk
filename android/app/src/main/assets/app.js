@@ -471,13 +471,18 @@
       var a;
       try { a = M.analizarJugada(antes, m, 3); } catch (e) { return; }
       J.analisis[idx] = a;
+      J._ultimoAnalisis = { idx: idx, a: a };
       if (J.entrenador && J.modo !== 'diagnostico' && J.modo !== 'reto') {
         if (a.calidad === 'mejor' || a.calidad === 'buena') entrenador('bien', '✔ ' + esc(a.explicacion));
-        else if (a.calidad === 'imprecisa') entrenador('info', '🤔 Jugada aceptable, pero había algo mejor: <b>' + esc(a.mejorFrase) + '</b>.');
         else {
-          entrenador('mal', (a.calidad === 'grave' ? '❌ <b>Error grave.</b> ' : '⚠ <b>Error.</b> ') + esc(a.explicacion) +
-            '<br><span class="tenue">Puedes tocar ↩ Deshacer para intentarlo otra vez.</span>');
-          hablar(a.explicacion);
+          var tit = a.calidad === 'grave' ? '❌ <b>Error grave.</b>' : a.calidad === 'error' ? '⚠ <b>Error.</b>' : '🤔 <b>Se podía jugar mejor.</b>';
+          var h = tit + '<br><b>Tu jugada:</b> ' + esc(a.problema) +
+            '<br><br>✅ <b>Mejor era:</b> <b>' + esc(a.mejorFrase) + '</b>' +
+            (a.objetivo && a.objetivo.length ? '<br>🎯 <b>Objetivo:</b> ' + a.objetivo.map(esc).join(' ') : '') +
+            (a.linea ? '<br>📈 <b>Cómo seguiría:</b> ' + esc(a.linea) : '') +
+            '<br><span class="tenue">Toca ↩ Deshacer y te marco la mejor jugada en el tablero para que la pruebes.</span>';
+          entrenador(a.calidad === 'imprecisa' ? 'info' : 'mal', h);
+          if (a.calidad !== 'imprecisa') hablar(a.problema + ' Mejor era ' + a.mejorFrase + '. ' + (a.objetivo && a.objetivo[0] ? a.objetivo[0] : ''));
         }
       }
       var c2 = consejoApertura();
@@ -627,6 +632,14 @@
     for (var k in J.analisis) if (+k >= J.jugadas.length) delete J.analisis[k];
     J.fin = null; J.selec = -1; J.pistas = []; J.deshechas++;
     $('entrenador').style.display = 'none';
+    var an = J._ultimoAnalisis;
+    if (an && an.idx === J.jugadas.length && an.a.calidad !== 'mejor' && an.a.calidad !== 'buena') {
+      J.pistas = [an.a.mejor.de, an.a.mejor.a];
+      setTimeout(function () {
+        entrenador('info', '✅ Prueba la mejor jugada (marcada): <b>' + esc(an.a.mejorFrase) + '</b>' +
+          (an.a.objetivo && an.a.objetivo.length ? '<br>🎯 ' + an.a.objetivo.map(esc).join(' ') : ''));
+      }, 0);
+    }
     $('jugada-grande').textContent = '↩ Jugada deshecha';
     iniciarReloj();
     pintarJuego();
@@ -964,7 +977,7 @@
       pintarJuego();
       setTimeout(function () {
         var txt = motivo;
-        if (!txt) { try { var a = M.analizarJugada(antes, m, 3); txt = a.explicacion; } catch (x) { txt = 'Esa no es la mejor jugada.'; } }
+        if (!txt) { try { var a = M.analizarJugada(antes, m, 3); txt = a.problema || 'Esa no es la mejor jugada.'; } catch (x) { txt = 'Esa no es la mejor jugada.'; } }
         if (e.tipo === 'jugada') txt = 'Esa no es. ' + e.texto;
         entrenador('mal', '❌ ' + esc(txt) + '<br><span class="tenue">Inténtalo otra vez.</span>');
         hablar(txt);

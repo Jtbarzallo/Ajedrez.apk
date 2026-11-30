@@ -18,6 +18,12 @@
       Al abrir la app revisa una vez al día si hay versión nueva en GitHub (Releases de Ajedrez.apk) y ofrece
       actualizar; también ⚙ Ajustes → 🔄 Buscar actualización. Descarga con barra de avance y abre el instalador.
       La primera vez Android pide activar "Permitir desde esta fuente".
+- [x] v1.3 (2026-11-29): pedido de Jorge: "en las partidas de entrenamiento, cuando me equivoque dime por qué otra
+      jugada es mejor y cuál es el objetivo". El entrenador ahora muestra: Tu jugada (qué falló: pieza colgada, mate
+      que no viste, amenaza que no atendiste, rey/dama/peón de orilla en la apertura, pieza movida dos veces),
+      Mejor era, 🎯 Objetivo (captura gratis, gana material, defiende/saca una pieza del ataque, evita mate, doble ataque,
+      amenaza, jaque, desarrolla, centro, enroque, corona, activa el rey) y 📈 Cómo seguiría (3 jugadas).
+      Al tocar Deshacer, marca la mejor jugada en el tablero para probarla. En los ejercicios no revela la solución.
 
 ## Pendiente / ideas
 - [ ] Más líneas de aperturas (Siciliana y Caro-Kann como alternativas con negras, más respuestas raras del rival).
@@ -43,3 +49,5 @@
   El repositorio se renombró a Jtbarzallo/Ajedrez.apk (con mayúscula); el actualizador usa ese nombre.
   Respaldo: antes de descargar se guarda todo; los datos no se pierden al actualizar (misma firma).
   IMPORTANTE: esta versión hay que instalarla a mano una vez; desde la siguiente ya se actualiza sola desde la app.
+- 2026-11-29: v1.3 Entrenador explica objetivos (motor.js: amenazas(), objetivoJugada(), lineaEjemplo(); analizarJugada
+  devuelve problema/objetivo/linea). Reglas del motor re-probadas (perft OK). Sin cambios en el respaldo.
