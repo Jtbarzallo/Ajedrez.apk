@@ -66,6 +66,11 @@
   .reloj.poco { color: var(--rojo); }
   #jugada-grande { font-size: 26px; font-weight: 900; text-align: center; min-height: 36px; margin: 6px 0; color: #FFFFFF; }
   #entrenador { background: var(--tarjeta); border-radius: 14px; padding: 12px; margin: 8px 0; font-size: 19px; line-height: 1.4; display: none; }
+  #entrenador { gap: 10px; align-items: flex-start; }
+  #maestro { flex: 0 0 auto; width: 86px; height: auto; border-radius: 50%; }
+  #entrenador-texto { flex: 1; min-width: 0; }
+  #maestro.hablando { animation: hablar 0.42s ease-in-out infinite alternate; }
+  @keyframes hablar { from { transform: translateY(0) scale(1) rotate(-1deg); } to { transform: translateY(-3px) scale(1.04) rotate(1.5deg); } }
   #entrenador.bien { border-left: 8px solid var(--verde); }
   #entrenador.mal { border-left: 8px solid var(--rojo); }
   #entrenador.info { border-left: 8px solid var(--azul); }
@@ -144,7 +149,7 @@
   <div id="tablero-caja" class="marco"><div id="tablero" class="tabla"></div></div>
   <div class="info-juego" id="info-abajo"></div>
   <div id="jugada-grande"></div>
-  <div id="entrenador"></div>
+  <div id="entrenador"><img id="maestro" src="img/maestro_normal.png" alt="Maestro"><div id="entrenador-texto"></div></div>
   <div id="botones-juego"></div>
   <div class="tarjeta" id="caja-jugadas"><div class="tenue" style="font-size:16px">Jugadas</div><div id="lista-jugadas"></div></div>
 </div>

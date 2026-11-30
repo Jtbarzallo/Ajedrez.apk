@@ -76,10 +76,15 @@
     if (!D.ajustes.voz || !t) return;
     var limpio = String(t).replace(/<[^>]+>/g, '').replace(/¡|!/g, '');
     try {
+      // por si no llega el aviso de fin, se detiene solo según el largo del texto
+      hablando(true);
+      tHabla = setTimeout(function () { hablando(false); }, 900 + limpio.length * 70);
       if (window.Android && Android.hablar) { Android.hablar(limpio); return; }
       if (window.speechSynthesis) {
         speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(limpio); u.lang = 'es-ES'; speechSynthesis.speak(u);
+        var u = new SpeechSynthesisUtterance(limpio); u.lang = 'es-ES';
+        u.onend = function () { hablando(false); };
+        speechSynthesis.speak(u);
       }
     } catch (e) { }
   }
@@ -495,7 +500,7 @@
       }
       var c2 = consejoApertura();
       if (c2) {
-        if ($('entrenador').style.display === 'block') $('entrenador').innerHTML += '<br><br>' + c2;
+        if ($('entrenador').style.display !== 'none') $('entrenador-texto').innerHTML += '<br><br>' + c2;
         else entrenador('info', c2);
       }
       pintarJuego();
@@ -506,7 +511,20 @@
 
   function entrenador(tipo, html) {
     var e = $('entrenador');
-    e.className = tipo; e.innerHTML = html; e.style.display = 'block';
+    e.className = tipo; e.style.display = 'flex';
+    $('entrenador-texto').innerHTML = html;
+    var cara = tipo === 'bien' ? 'contento' : tipo === 'mal' ? 'preocupado' : 'normal';
+    var img = $('maestro');
+    if (img.getAttribute('data-cara') !== cara) { img.src = 'img/maestro_' + cara + '.png'; img.setAttribute('data-cara', cara); }
+  }
+
+  // El maestro se mueve mientras habla la voz
+  var tHabla = null;
+  function hablando(si) {
+    var img = $('maestro');
+    if (!img) return;
+    clearTimeout(tHabla);
+    if (si) img.classList.add('hablando'); else img.classList.remove('hablando');
   }
 
   function turnoCompu(despues) {
@@ -1511,6 +1529,7 @@
     verPartida: verPartida, ajuste: ajuste, respaldarAhora: respaldarAhora, recuperar: recuperar, respaldoElegido: respaldoElegido,
     buscarActualizacion: buscarActualizacion, resultadoActualizacion: resultadoActualizacion, actualizar: actualizar,
     progresoActualizacion: progresoActualizacion, permisoInstalar: permisoInstalar, errorActualizacion: errorActualizacion,
+    hablando: hablando,
     borrarTodo: borrarTodo, abrirLinea: abrirLinea, chuleta: chuleta, apAzar: apAzar, iniciarApertura: iniciarApertura,
     verJugadaApertura: verJugadaApertura, seguirDesdeApertura: seguirDesdeApertura, confirmarBorrar: confirmarBorrar, atras: atras,
     _estado: function () { return { J: J, D: D }; }

@@ -26,6 +26,10 @@
       Al tocar Deshacer, marca la mejor jugada en el tablero para probarla. En los ejercicios no revela la solución.
 - [x] v1.4 (2026-11-30): pedido de Jorge: "mejora el tablero" (con una imagen de referencia). Tablero con marco de
       madera y sombra, casillas crema y verde, piezas nuevas de forma clásica con relieve (degradado) y sombra, más grandes.
+- [x] v1.5 (2026-11-30): pedido de Jorge: usar sus imágenes del "Maestro Veterano" (hoja de expresiones que él envió)
+      como entrenador. Aparece en el cuadro del entrenador: normal (explica), contento (buena jugada / correcto),
+      preocupado (error). Se mueve mientras habla la voz.
+      (Jorge había pedido primero a Anatoli Karpov: se le explicó que no se usa la imagen de una persona real.)
 
 ## Pendiente / ideas
 - [ ] Más líneas de aperturas (Siciliana y Caro-Kann como alternativas con negras, más respuestas raras del rival).
@@ -54,3 +58,5 @@
 - 2026-11-29: v1.3 Entrenador explica objetivos (motor.js: amenazas(), objetivoJugada(), lineaEjemplo(); analizarJugada
   devuelve problema/objetivo/linea). Reglas del motor re-probadas (perft OK). Sin cambios en el respaldo.
 - 2026-11-30: v1.4 Tablero nuevo (index.html: .marco/.tabla y degradados gBlanca/gNegra; app.js: piezas SVG propias). Sin cambios en el respaldo.
+- 2026-11-30: v1.5 Maestro en el entrenador: assets/img/maestro_{normal,contento,preocupado}.png (recortadas de la imagen
+  de Jorge, 220x280). Android avisa inicio/fin de la voz (UtteranceProgressListener → App.hablando). Sin cambios en el respaldo.

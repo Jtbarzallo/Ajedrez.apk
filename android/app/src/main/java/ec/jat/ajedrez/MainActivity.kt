@@ -70,6 +70,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val r = t.setLanguage(Locale("es", "ES"))
             if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) t.setLanguage(Locale("es"))
             t.setSpeechRate(0.95f)
+            t.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(id: String?) { js("App.hablando(true)") }
+                override fun onDone(id: String?) { js("App.hablando(false)") }
+                @Deprecated("Deprecated in Java")
+                override fun onError(id: String?) { js("App.hablando(false)") }
+            })
             ttsListo = true
         }
     }
