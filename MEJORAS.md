@@ -14,6 +14,10 @@
       Inglesa y 1.Cf3), cada jugada explicada. Modos Aprender (marca la jugada) y Practicar (te corrige), práctica al azar,
       chuleta, progreso (dominada = 2 veces sin errores), "seguir jugando desde aquí", y en las partidas el entrenador
       avisa qué toca según el repertorio o si el rival salió de él. Botón también en el peldaño 9.
+- [x] v1.2 (2026-11-29): pedido de Jorge: "pon un actualizador para que se descargue desde la app".
+      Al abrir la app revisa una vez al día si hay versión nueva en GitHub (Releases de Ajedrez.apk) y ofrece
+      actualizar; también ⚙ Ajustes → 🔄 Buscar actualización. Descarga con barra de avance y abre el instalador.
+      La primera vez Android pide activar "Permitir desde esta fuente".
 
 ## Pendiente / ideas
 - [ ] Más líneas de aperturas (Siciliana y Caro-Kann como alternativas con negras, más respuestas raras del rival).
@@ -34,3 +38,8 @@
 - 2026-11-29: v1.1 Aperturas según el rival (assets/aperturas.js + pantalla en app.js). Cada línea verificada con el
   motor: todas las jugadas legales y en cada posición tu repertorio tiene una sola respuesta (sin contradicciones).
   Respaldo (regla JAT): el progreso de aperturas va dentro del mismo respaldo_ajedrez_jat.json (campo "aperturas").
+- 2026-11-29: v1.2 Actualizador (Actualizador.kt + ApkProvider; permisos INTERNET y REQUEST_INSTALL_PACKAGES).
+  Compara el número de versión instalada (1.0.N) con el tag del último Release (v1.0.N). Mismo método que TV JAT.
+  El repositorio se renombró a Jtbarzallo/Ajedrez.apk (con mayúscula); el actualizador usa ese nombre.
+  Respaldo: antes de descargar se guarda todo; los datos no se pierden al actualizar (misma firma).
+  IMPORTANTE: esta versión hay que instalarla a mano una vez; desde la siguiente ya se actualiza sola desde la app.

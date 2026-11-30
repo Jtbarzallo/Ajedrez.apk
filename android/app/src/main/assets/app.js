@@ -1398,6 +1398,7 @@
       '<button class="boton" onclick="App.ajuste(\'coords\')">🔤 Mostrar letras y números del tablero: <b>' + (a.coords ? 'SÍ' : 'NO') + '</b></button>' +
       '<h2>💾 Respaldo</h2><div class="tarjeta"><p>Todo se guarda solo, también en un archivo que <b>sobrevive si desinstalas la app</b>:</p><p class="tenue" style="word-break:break-all">' + esc(ruta || 'Descargas/AjedrezJAT/respaldo_ajedrez_jat.json') + '</p>' +
       '<p class="tenue">Último guardado: ' + (D.guardado ? fechaCorta(D.guardado) : '—') + '</p></div>' +
+      '<h2>🔄 Actualización</h2><button class="boton" onclick="App.buscarActualizacion(true)">🔄 Buscar actualización<span class="sub">Descarga e instala la versión nueva desde la app</span></button>' +
       '<button class="boton" onclick="App.respaldarAhora()">💾 Guardar respaldo ahora</button>' +
       '<button class="boton" onclick="App.recuperar()">📂 Recuperar respaldo<span class="sub">Elige el archivo respaldo_ajedrez_jat.json</span></button>' +
       '<button class="boton" style="background:#5a2230" onclick="App.borrarTodo()">🗑 Empezar de cero</button>' +
@@ -1432,6 +1433,42 @@
   }
   function confirmarBorrar() { D = datosIniciales(); guardar(); ir('inicio'); aviso('Listo: empezaste de cero'); }
 
+
+  // ===================== ACTUALIZADOR =====================
+  var actManual = false;
+  function buscarActualizacion(manual) {
+    actManual = !!manual;
+    if (!(window.Android && Android.buscarActualizacion)) { if (manual) aviso('Solo disponible en la app del celular'); return; }
+    if (manual) aviso('Buscando actualización…');
+    D.revisionActualizacion = hoy(); guardar();
+    try { Android.buscarActualizacion(); } catch (e) { }
+  }
+  function resultadoActualizacion(r) {
+    if (r.error) { if (actManual) aviso('No se pudo revisar: ' + r.error); return; }
+    if (r.ultimo > r.actual) {
+      modal('<h2>🔄 Hay una versión nueva</h2><p>Tienes la <b>v1.0.' + r.actual + '</b> y ya salió la <b>v1.0.' + r.ultimo + '</b>.</p>' +
+        '<p class="tenue">Tu avance no se pierde: queda guardado y también en el respaldo.</p>' +
+        '<button class="boton principal centro" onclick="App.actualizar()">Actualizar ahora</button><button class="boton centro" onclick="App.cerrarModal()">Más tarde</button>');
+    } else if (actManual) aviso('✔ Ya tienes la última versión (v1.0.' + r.actual + ')');
+  }
+  function actualizar() {
+    guardar();
+    modal('<h2>🔄 Descargando…</h2><div class="barra-prog" style="height:22px"><div id="act-barra" style="width:0%"></div></div><p id="act-texto" style="text-align:center;font-size:22px;font-weight:bold">0 %</p>');
+    try { Android.descargarActualizacion(); } catch (e) { errorActualizacion('no disponible'); }
+  }
+  function progresoActualizacion(p) {
+    var b = $('act-barra'), t = $('act-texto');
+    if (b) b.style.width = p + '%';
+    if (t) t.innerHTML = p >= 100 ? 'Descargado ✔<br><span class="tenue" style="font-size:18px">Ahora toca <b>Actualizar</b> o <b>Instalar</b> en la ventana de Android.</span>' : p + ' %';
+  }
+  function permisoInstalar() {
+    modal('<h2>Falta un permiso (solo la primera vez)</h2><p>En la pantalla que se abre, activa <b>"Permitir desde esta fuente"</b> para Ajedrez JAT y regresa con la flecha <b>←</b>. La instalación sigue sola.</p>' +
+      '<button class="boton centro" onclick="App.cerrarModal()">Entendido</button>');
+  }
+  function errorActualizacion(msg) {
+    modal('<h2>No se pudo actualizar</h2><p>' + esc(msg) + '</p><button class="boton principal centro" onclick="App.actualizar()">Intentar otra vez</button><button class="boton centro" onclick="App.cerrarModal()">Cerrar</button>');
+  }
+
   // Botón "atrás" de Android
   function atras() {
     if ($('modal').classList.contains('activa')) { cerrarModal(); return 'true'; }
@@ -1451,6 +1488,8 @@
     verDiagnostico: verDiagnostico, abrirPeldano: abrirPeldano, pagina: pagina, practicar: practicar, iniciarReto: iniciarReto, iniciarPractica: iniciarPractica,
     siguienteEjercicio: siguienteEjercicio, pistaEjercicio: pistaEjercicio, verSolucion: verSolucion, repetirEjercicio: repetirEjercicio, diario: diario,
     verPartida: verPartida, ajuste: ajuste, respaldarAhora: respaldarAhora, recuperar: recuperar, respaldoElegido: respaldoElegido,
+    buscarActualizacion: buscarActualizacion, resultadoActualizacion: resultadoActualizacion, actualizar: actualizar,
+    progresoActualizacion: progresoActualizacion, permisoInstalar: permisoInstalar, errorActualizacion: errorActualizacion,
     borrarTodo: borrarTodo, abrirLinea: abrirLinea, chuleta: chuleta, apAzar: apAzar, iniciarApertura: iniciarApertura,
     verJugadaApertura: verJugadaApertura, seguirDesdeApertura: seguirDesdeApertura, confirmarBorrar: confirmarBorrar, atras: atras,
     _estado: function () { return { J: J, D: D }; }
@@ -1458,4 +1497,6 @@
 
   cargar();
   ir('inicio');
+  // Revisar actualización una vez al día, sin molestar si no hay
+  if (D.revisionActualizacion !== hoy()) setTimeout(function () { buscarActualizacion(false); }, 1500);
 })();

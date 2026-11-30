@@ -16,6 +16,7 @@ App Android para **aprender y jugar ajedrez**, con una **Escalera de Ajedrez** q
 - 📊 **Estadísticas e historial:** ganadas/perdidas/tablas por nivel, precisión de las últimas partidas.
 - 👀 **Para ver bien:** tablero grande y de alto contraste, la jugada en **negritas grandes** y **en voz alta**.
 - 💾 **Respaldo:** todo se guarda también en `Descargas/AjedrezJAT/respaldo_ajedrez_jat.json` (sobrevive si se desinstala la app). Se recupera solo al reinstalar o con ⚙ → Recuperar respaldo.
+- 🔄 **Actualizador:** la app avisa cuando hay versión nueva y la descarga e instala sola (⚙ → Buscar actualización).
 - La partida sin terminar se guarda y se continúa desde el inicio.
 
 ## Cómo está hecha

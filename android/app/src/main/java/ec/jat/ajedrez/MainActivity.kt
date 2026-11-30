@@ -7,7 +7,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.net.Uri
 import android.os.Environment
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -26,6 +28,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     companion object {
         private const val PEDIR_RESPALDO = 20
+        private const val PEDIR_PERMISO_INSTALAR = 21
         private val NOMBRES = listOf("respaldo_ajedrez_jat.json") + (2..6).map { "respaldo_ajedrez_jat_$it.json" }
     }
 
@@ -33,6 +36,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsListo = false
     private var ultimoRespaldoOk = true
+    private var instalarAlVolver = false
 
     private fun prefs() = getSharedPreferences("ajedrez_jat", MODE_PRIVATE)
     private fun carpeta(): File = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AjedrezJAT")
@@ -101,6 +105,30 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun version(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
 
+        /** Revisa en GitHub si hay versión nueva. Responde a App.resultadoActualizacion({actual, ultimo, error}). */
+        @JavascriptInterface
+        fun buscarActualizacion() {
+            Thread {
+                val r = JSONObject().put("actual", Actualizador.numeroInstalado(this@MainActivity))
+                try { r.put("ultimo", Actualizador.numeroUltimo()) } catch (e: Exception) { r.put("error", e.message ?: "sin internet") }
+                js("App.resultadoActualizacion(" + r.toString() + ")")
+            }.start()
+        }
+
+        /** Descarga la versión nueva (avance en App.progresoActualizacion) y abre el instalador. */
+        @JavascriptInterface
+        fun descargarActualizacion() {
+            Thread {
+                try {
+                    Actualizador.descargar(this@MainActivity) { p -> js("App.progresoActualizacion($p)") }
+                    js("App.progresoActualizacion(100)")
+                    runOnUiThread { instalar() }
+                } catch (e: Exception) {
+                    js("App.errorActualizacion(" + JSONObject.quote(e.message ?: "error") + ")")
+                }
+            }.start()
+        }
+
         @JavascriptInterface
         fun elegirRespaldo() {
             runOnUiThread {
@@ -110,6 +138,26 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 try { startActivityForResult(i, PEDIR_RESPALDO) } catch (e: Exception) { }
             }
         }
+    }
+
+    private fun js(codigo: String) {
+        runOnUiThread { try { web.evaluateJavascript(codigo, null) } catch (e: Exception) { } }
+    }
+
+    private fun instalar() {
+        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            instalarAlVolver = true
+            js("App.permisoInstalar()")
+            try {
+                startActivityForResult(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")), PEDIR_PERMISO_INSTALAR)
+            } catch (e: Exception) { }
+            return
+        }
+        instalarAlVolver = false
+        val i = Intent(Intent.ACTION_VIEW)
+        i.setDataAndType(Actualizador.uriApk, "application/vnd.android.package-archive")
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { startActivity(i) } catch (e: Exception) { js("App.errorActualizacion('no se pudo abrir el instalador')") }
     }
 
     private fun escribirRespaldo(texto: String): Boolean {
@@ -142,6 +190,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == PEDIR_PERMISO_INSTALAR) {
+            if (instalarAlVolver && (Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls())) instalar()
+            else js("App.errorActualizacion('falta activar el permiso Permitir desde esta fuente')")
+            return
+        }
         if (requestCode != PEDIR_RESPALDO || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         val txt = try { contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } } catch (e: Exception) { null } ?: return

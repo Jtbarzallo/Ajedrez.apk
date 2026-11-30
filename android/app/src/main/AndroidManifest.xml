@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Actualizador: buscar y descargar versiones nuevas de GitHub e instalarlas -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- Respaldo en Descargas (Android 8 a 10) -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
@@ -28,5 +32,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Entrega el APK descargado al instalador del sistema -->
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="ec.jat.ajedrez.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>
