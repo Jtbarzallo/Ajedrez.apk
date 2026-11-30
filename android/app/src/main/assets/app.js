@@ -5,20 +5,28 @@
   var MATE = M.MATE;
 
   // ===================== Piezas (dibujo propio en SVG) =====================
+  var BASE = '<path d="M10,40h25a2,2 0 0 0 2,-2v-1.5a2.5,2.5 0 0 0 -2.5,-2.5h-24a2.5,2.5 0 0 0 -2.5,2.5v1.5a2,2 0 0 0 2,2z"/>';
   var FORMAS = {
-    P: '<circle cx="22.5" cy="13" r="5"/><path d="M16,33c0-6 3-10 6.5-14c3.5,4 6.5,8 6.5,14z"/><rect x="11" y="33" width="23" height="6" rx="2"/>',
-    R: '<rect x="10" y="34" width="25" height="6" rx="2"/><rect x="14" y="17" width="17" height="17"/><path d="M11,8h5v4h4v-4h5v4h4v-4h5v10h-23z"/>',
-    B: '<rect x="10" y="34" width="25" height="6" rx="2"/><path d="M14,34c-1-7 1-13 8.5-21c7.5,8 9.5,14 8.5,21z"/><circle cx="22.5" cy="9" r="3"/><path class="det" d="M21,21l6,6" fill="none"/>',
-    N: '<rect x="10" y="34" width="25" height="6" rx="2"/><path d="M14,34h19c0-10-2-19-9-24l-1-5l-3,4c-5,2-9,7-10,12l3,3c2-2 4-3 7-3c-3,5-6,8-6,13z"/><circle class="ojo" cx="19" cy="16" r="1.6"/>',
-    Q: '<rect x="10" y="34" width="25" height="6" rx="2"/><path d="M12,34l-3-20l5,10l2-14l3.5,12l3-14l3,14l3.5-12l2,14l5-10l-3,20z"/><circle cx="9" cy="13" r="2.2"/><circle cx="16" cy="9" r="2.2"/><circle cx="22.5" cy="7" r="2.2"/><circle cx="29" cy="9" r="2.2"/><circle cx="36" cy="13" r="2.2"/>',
-    K: '<rect x="10" y="34" width="25" height="6" rx="2"/><path d="M12,34c-3-7-2-14 4-16c4-1 5.5,2 6.5,5c1-3 2.5-6 6.5-5c6,2 7,9 4,16z"/><path d="M21,3h3v4h4v3h-4v7h-3v-7h-4v-3h4z"/>'
+    P: '<circle cx="22.5" cy="11.5" r="5.2"/><path d="M17.5,19.5c0,5.5-2.5,10.5-4.5,14.5h19c-2-4-4.5-9-4.5-14.5z"/><ellipse cx="22.5" cy="18.3" rx="6" ry="2"/>' + BASE,
+    R: '<path d="M14,34.5l1.5-17h14l1.5,17z"/><rect x="13" y="15" width="19" height="3.5" rx="1"/><path d="M12,15.5v-7.5h4v3h4.2v-3h4.6v3h4.2v-3h4v7.5z"/>' + BASE +
+       '<path class="det" d="M16,30.5h13M16.5,22h12" fill="none"/>',
+    N: '<path d="M14,34.5h18.5c0.5-7.5-1-14.5-4-19.5c-2-3.5-5-6-8.5-6.5l-0.6-3.2l-2.4,3.4l-1.6-1.4l-0.3,3.2c-3.2,2.5-5.2,6.5-5.7,10.5c-0.2,1.6,1,2.6,2.6,2l2.5-1c1.6-0.6,3.2-1,4.7-1.6c-1.2,4.6-4.2,8.4-5.2,14.1z"/>' + BASE +
+       '<circle class="ojo" cx="17.6" cy="13.4" r="1.3"/><path class="det" d="M27.5,15c2.2,4.8,3.2,10.5,3,17" fill="none"/><path class="det" d="M11.5,20.6l1.2-0.4" fill="none"/>',
+    B: '<path d="M15,34.5c1-4.5 2.5-7.5 3.5-9.5h8c1,2 2.5,5 3.5,9.5z"/><ellipse cx="22.5" cy="24.2" rx="6" ry="1.9"/>' +
+       '<path d="M22.5,8c-5.5,4.5-7,8.5-6,12c0.7,2.3 3,3.5 6,3.5s5.3-1.2 6-3.5c1-3.5-0.5-7.5-6-12z"/><circle cx="22.5" cy="6.2" r="2.2"/>' + BASE +
+       '<path class="det" d="M24.8,12.5l-3.8,5" fill="none"/>',
+    Q: '<path d="M13,34.5l-2-18.5l4,10l2-14l3,12l2.5-14l2.5,14l3-12l2,14l4-10l-2,18.5z"/><circle cx="11" cy="15" r="2.3"/><circle cx="17" cy="11" r="2.3"/>' +
+       '<circle cx="22.5" cy="9" r="2.3"/><circle cx="28" cy="11" r="2.3"/><circle cx="34" cy="15" r="2.3"/><ellipse cx="22.5" cy="31" rx="9.5" ry="1.8"/>' + BASE,
+    K: '<path d="M13,34.5c-2-5.5-2.5-11.5 1-14.5c3-2.5 6.5-0.5 8.5,3c2-3.5 5.5-5.5 8.5-3c3.5,3 3,9 1,14.5z"/>' +
+       '<path d="M22.5,23c-1.5-4-1.5-6.5 0-8.5c1.5,2 1.5,4.5 0,8.5z"/><path d="M21.2,3.5h2.6v3.3h3.3v2.6h-3.3v4.6h-2.6v-4.6h-3.3v-2.6h3.3z"/>' +
+       '<ellipse cx="22.5" cy="31" rx="9.5" ry="1.8"/>' + BASE
   };
   function svgPieza(p) {
     if (!p) return '';
     var blanca = M.esBlanca(p);
-    var f = blanca ? '#FFFFFF' : '#1E1E1E', s = blanca ? '#000000' : '#000000', det = blanca ? '#000' : '#FFFFFF';
-    return '<svg viewBox="0 0 45 45"><g fill="' + f + '" stroke="' + s + '" stroke-width="1.7" stroke-linejoin="round">' +
-      FORMAS[M.tipo(p)].replace('class="det"', 'stroke="' + det + '" stroke-width="1.6"').replace('class="ojo"', 'fill="' + det + '" stroke="none"') +
+    var f = blanca ? 'url(#gBlanca)' : 'url(#gNegra)', s = blanca ? '#2A2118' : '#000000', det = blanca ? '#6A5E4C' : '#B9B9B9';
+    return '<svg viewBox="0 0 45 45"><g fill="' + f + '" stroke="' + s + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' +
+      FORMAS[M.tipo(p)].replace(/class="det"/g, 'stroke="' + det + '" stroke-width="1.3"').replace('class="ojo"', 'fill="' + (blanca ? '#2A2118' : '#E8E8E8') + '" stroke="none"') +
       '</g></svg>';
   }
 
@@ -386,9 +394,9 @@
       h += '<div class="' + clase + '"' + (o.tocar ? ' onclick="App.tocar(' + s + ')"' : '') + '>' + dentro + '</div>';
     }
     cont.innerHTML = h;
-    var ancho = Math.min(window.innerWidth - 24, Math.round(window.innerHeight * (o.tocar ? 0.6 : 0.5)), 680);
+    var ancho = Math.min(window.innerWidth - 42, Math.round(window.innerHeight * (o.tocar ? 0.6 : 0.5)), 680);
     cont.style.width = ancho + 'px';
-    cont.parentNode.style.width = ancho + 'px';
+    cont.parentNode.style.width = (ancho + 18) + 'px';
   }
 
   function girar() { girado = !girado; pintarJuego(); }
@@ -832,7 +840,7 @@
     var p = L.p, pg = p.leccion[L.pag];
     $('leccion-titulo').textContent = 'Peldaño ' + p.id + ': ' + p.titulo;
     var h = '<div class="tenue">Lección · página ' + (L.pag + 1) + ' de ' + p.leccion.length + '</div><div class="tarjeta" style="font-size:21px;line-height:1.5">' + esc(pg.t) + '</div>';
-    if (pg.fen) h += '<div id="caja-leccion" style="margin:8px auto"><div id="tablero-leccion" style="display:grid;grid-template-columns:repeat(8,1fr);border:4px solid #000;border-radius:6px;overflow:hidden"></div></div>';
+    if (pg.fen) h += '<div id="caja-leccion" class="marco"><div id="tablero-leccion" class="tabla"></div></div>';
     h += '<div class="fila">';
     if (L.pag > 0) h += '<button class="boton chico" onclick="App.pagina(-1)">◀ Anterior</button>';
     if (L.pag < p.leccion.length - 1) h += '<button class="boton chico principal" onclick="App.pagina(1)">Siguiente ▶</button>';

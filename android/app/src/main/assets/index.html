@@ -8,7 +8,7 @@
   :root {
     --fondo: #0F1524; --tarjeta: #1C2540; --tarjeta2: #26315A; --acento: #FFC857; --verde: #7BE495;
     --rojo: #FF7B7B; --texto: #FFFFFF; --tenue: #C9D2E6; --azul: #7DB8FF;
-    --claro: #EEEED2; --oscuro: #769656;
+    --claro: #EFE8CC; --oscuro: #7B9B5B;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: var(--fondo); color: var(--texto);
@@ -38,12 +38,16 @@
   .barra .titulo { flex: 1; font-size: 22px; font-weight: bold; color: var(--acento); }
 
   /* Tablero */
-  #tablero-caja { position: relative; margin: 6px auto; }
-  #tablero { display: grid; grid-template-columns: repeat(8, 1fr); border: 4px solid #000; border-radius: 6px; overflow: hidden;
+  .marco { position: relative; margin: 8px auto; padding: 9px; border-radius: 14px;
+    background: linear-gradient(145deg, #E2C08A 0%, #C9995A 45%, #A9763C 100%);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.55), inset 0 1px 2px rgba(255,255,255,0.6), inset 0 -2px 3px rgba(0,0,0,0.25); }
+  .tabla { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 4px; overflow: hidden;
+    box-shadow: 0 0 0 2px #6B4A22, inset 0 0 6px rgba(0,0,0,0.25); }
+  #tablero {
     touch-action: manipulation; user-select: none; }
   .cas { position: relative; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; }
   .cas.c { background: var(--claro); } .cas.o { background: var(--oscuro); }
-  .cas svg { width: 92%; height: 92%; position: relative; z-index: 2; pointer-events: none; }
+  .cas svg { width: 100%; height: 100%; position: relative; z-index: 2; pointer-events: none; filter: drop-shadow(0 1.5px 1.2px rgba(0,0,0,0.45)); }
   .cas .coord { position: absolute; font-size: 12px; font-weight: bold; z-index: 1; }
   .cas .coord.l { left: 3px; top: 1px; } .cas .coord.n { right: 3px; bottom: 0px; }
   .cas.c .coord { color: var(--oscuro); } .cas.o .coord { color: var(--claro); }
@@ -107,6 +111,16 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gBlanca" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="0.55" stop-color="#F4F1EA"/><stop offset="1" stop-color="#CFC8B8"/>
+    </linearGradient>
+    <linearGradient id="gNegra" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6E6E6E"/><stop offset="0.45" stop-color="#2E2E2E"/><stop offset="1" stop-color="#0E0E0E"/>
+    </linearGradient>
+  </defs>
+</svg>
 
 <!-- ===== INICIO ===== -->
 <div id="inicio" class="pantalla activa">
@@ -127,7 +141,7 @@
     <button class="boton atras" onclick="App.menuJuego()">☰</button></div>
   <div id="enunciado"></div>
   <div class="info-juego" id="info-arriba"></div>
-  <div id="tablero-caja"><div id="tablero"></div></div>
+  <div id="tablero-caja" class="marco"><div id="tablero" class="tabla"></div></div>
   <div class="info-juego" id="info-abajo"></div>
   <div id="jugada-grande"></div>
   <div id="entrenador"></div>
