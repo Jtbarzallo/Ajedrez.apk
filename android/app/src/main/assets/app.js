@@ -176,11 +176,11 @@
     $('resumen-inicio').className = 'tarjeta' + (dg ? ' destacada' : '');
     var b = '<button class="jugar" onclick="App.pantallaNueva(\'compu\')">' + svgPieza('N').replace('<svg', '<svg class="icono"') + 'Jugar<span class="sub">Contra el celular · nivel ' + nivelRecomendado() + '</span></button>';
     if (D.actual && !D.actual.fin) {
-      b += '<button class="boton principal" onclick="App.continuar()">▶ Continuar partida<span class="sub">' + esc(D.actual.titulo || 'Partida guardada') + ' · ' + D.actual.jugadas.length + ' jugadas</span></button>';
+      b += '<button class="boton inicio-op" onclick="App.continuar()"><svg class="ico" viewBox="0 0 24 24" fill="#D9B65C"><path d="M7 4.5v15l12-7.5z"/></svg>Continuar partida<span class="sub">' + esc(D.actual.titulo || 'Partida guardada') + ' · ' + D.actual.jugadas.length + ' jugadas</span></button>';
     }
-    if (!dg) b += '<button class="boton principal" onclick="App.diagnostico()">🎯 Evaluar mi nivel<span class="sub">Una partida para saber en qué peldaño empiezas</span></button>';
-    b += '<button class="boton" onclick="App.ir(\'escalera\')">🪜 Seguir en la escalera<span class="sub">' + (D.perfil.peldano > E.length ? 'Escalera completada' : 'Peldaño ' + pel.id + ': ' + esc(pel.titulo)) + '</span></button>';
-    if (diario !== true) b += '<button class="boton" onclick="App.diario()">🧩 Problema del día<span class="sub">Racha: ' + racha() + ' días</span></button>';
+    if (!dg) b += '<button class="boton inicio-op" onclick="App.diagnostico()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#D9B65C" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4.5"/><circle cx="11" cy="13" r="1.2" fill="#D9B65C"/><path d="M11 13 20 4M17 3.5 20 4l.5 3"/></svg>Evaluar mi nivel<span class="sub">Una partida para saber en qué peldaño empiezas</span></button>';
+    b += '<button class="boton inicio-op" onclick="App.ir(\'escalera\')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#D9B65C" stroke-width="2.2" stroke-linecap="round"><path d="M7 2v20M17 2v20M7 6h10M7 11h10M7 16h10M7 21h10"/></svg>Seguir en la escalera<span class="sub">' + (D.perfil.peldano > E.length ? 'Escalera completada' : 'Peldaño ' + pel.id + ': ' + esc(pel.titulo)) + '</span></button>';
+    if (diario !== true) b += '<button class="boton inicio-op" onclick="App.diario()"><svg class="ico" viewBox="0 0 24 24" fill="#D9B65C"><path d="M4 7h4.2a2.3 2.3 0 1 1 4.6 0H17v4.2a2.3 2.3 0 1 1 0 4.6V20h-4.2a2.3 2.3 0 1 0-4.6 0H4v-4.2a2.3 2.3 0 1 0 0-4.6z"/></svg>Problema del día<span class="sub">Racha: ' + racha() + ' días</span></button>';
     $('botones-inicio').innerHTML = b;
   }
   function racha() {

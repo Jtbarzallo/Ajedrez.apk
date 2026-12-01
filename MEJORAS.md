@@ -78,3 +78,4 @@
   y se vuelven a aplicar al abrir la app.
 - [x] 2026-11-30: pedido de Jorge: firma de autor **JanOceans** (olas verdes, "Jan" en verde) con "JAT – Jorge Andrés Toledo · Cuenca, Ecuador · mes y año de desarrollo" al pie de la pantalla. (Nov 2026)
 - [x] 2026-11-30: pedido de Jorge: la firma JanOceans va dentro de una tarjeta blanca (letra oscura, "Jan" en verde), también en las apps de fondo oscuro.
+- [x] 2026-11-30: pedido de Jorge (con su imagen de ejemplo): inicio con diseño sobrio en tono azul: tarjetas azul oscuro iguales (Jugar ya no es verde ni Evaluar dorado), íconos dorados de línea en lugar de emojis, y la firma JanOceans sin tarjeta, entre dos líneas finas, con olas y "Jan" en azul.
